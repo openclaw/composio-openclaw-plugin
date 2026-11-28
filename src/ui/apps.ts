@@ -178,10 +178,12 @@ export class AppsView {
       if (this.query) input.query = this.query;
       if (this.category !== "all") input.category = this.category;
       const page = await this.state.feature.invoke("catalog.list", input);
-      if (request !== this.request) return;
+      if (request !== this.request || this.state.signal.aborted) return;
       this.items = [...this.items, ...page.items];
       this.state.remember(page.items);
     } catch (error) {
+      // A newer search owns the loading state; a stale page failure must not release it.
+      if (request !== this.request || this.state.signal.aborted) return;
       this.state.toast(errorMessage(error), "danger");
     }
     this.loading = false;
@@ -261,6 +263,8 @@ export function openAppDetails(state: PageState, slug: string, host: HTMLElement
   host.append(container);
   let disposed = false;
   let details: AppDetails | undefined;
+  const onPageEnd = () => close();
+  state.signal.addEventListener("abort", onPageEnd, { once: true });
   let error: string | undefined;
   const unsubscribe = state.subscribe(() => render());
   const handle = state.host.components.mountDialog(container, {
@@ -275,6 +279,7 @@ export function openAppDetails(state: PageState, slug: string, host: HTMLElement
   function close() {
     if (disposed) return;
     disposed = true;
+    state.signal.removeEventListener("abort", onPageEnd);
     unsubscribe();
     handle.dispose();
     container.remove();

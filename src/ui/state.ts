@@ -41,6 +41,8 @@ export type AuthFlow = {
   url?: string;
   startedAt: number;
   abort: AbortController;
+  /** The tab opened during the click; navigated once the authorization link exists. */
+  tab: Window | null;
 };
 
 const AUTH_WAIT_MS = 10 * 60_000;
@@ -221,7 +223,9 @@ export class PageState {
   }
 
   cancelAuth(): void {
-    this.auth?.abort.abort();
+    const flow = this.auth;
+    flow?.abort.abort();
+    if (flow?.tab && !flow.tab.closed && !flow.url) flow.tab.close();
     this.auth = undefined;
     this.changed();
   }
@@ -238,9 +242,9 @@ export class PageState {
   }
 
   private beginAuth(kind: AuthFlow["kind"], title: string, slug?: string): { flow: AuthFlow; signal: AbortSignal; tab: Window | null } {
-    this.auth?.abort.abort();
+    if (this.auth) this.cancelAuth();
     const tab = this.openPlaceholder();
-    const flow: AuthFlow = { kind, title, startedAt: Date.now(), abort: new AbortController() };
+    const flow: AuthFlow = { kind, title, startedAt: Date.now(), abort: new AbortController(), tab };
     if (slug) flow.slug = slug;
     this.auth = flow;
     this.changed();
@@ -266,6 +270,7 @@ export class PageState {
     const { flow, signal, tab } = this.beginAuth("login", "Sign in to Composio");
     try {
       const { url } = await this.feature.invoke("login.start", {});
+      if (signal.aborted || this.auth !== flow) return;
       this.present(flow, url, tab);
       const deadline = Date.now() + AUTH_WAIT_MS;
       while (!signal.aborted && Date.now() < deadline) {
@@ -291,6 +296,7 @@ export class PageState {
     const { flow, signal, tab } = this.beginAuth("link", "Connect " + name, slug);
     try {
       const started = await this.feature.invoke("link.start", { toolkit: slug });
+      if (signal.aborted || this.auth !== flow) return;
       this.present(flow, started.url, tab);
       await this.loadConnections();
       this.changed();
