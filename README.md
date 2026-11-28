@@ -52,16 +52,38 @@ The runtime inspection should report one typed `before_prompt_build` hook. The
 
 ## Composio page
 
-The plugin adds a **Composio** page to the Control UI sidebar with two tabs:
+The plugin adds a **Composio** page to the Control UI sidebar.
 
-- **Settings** shows whether the Composio CLI is installed on the Gateway host,
-  its version against the page's 0.6.4 minimum, and the signed-in account. It can
-  install the CLI with the official installer, start a browser sign-in and
-  finish it once you approve, and sign out.
-- **Connections** lists connected app accounts with their status. Enter an app
-  such as `gmail` to start linking it: the page shows Composio's authorization
-  link and updates once the connection is active. Expired accounts offer
-  **Reconnect**, and any account can be removed.
+Until the CLI is installed and signed in, the page shows a guided setup. Step 1 installs
+the CLI with the official installer, or shows the upgrade command if the installed
+version is too old. Step 2 opens Composio's sign-in in a new tab and continues by
+itself once you approve. Step 3 suggests a first app to connect. Next to the steps are
+example requests that combine apps.
+
+Once you're signed in, the page has four tabs:
+
+- **Overview**: connected-app and attention counts, the size of the catalog, the CLI
+  version, health checks with one-click fixes, your connected apps, and popular apps
+  to add.
+- **Apps**: the full Composio catalog of 1,000+ apps. Search it, or filter by twelve
+  curated categories such as Email & calendar, Developer tools, and CRM & sales.
+  Cards show logos, what OpenClaw can do with the app, and its action and trigger
+  counts. A card opens a detail view with sign-in requirements, highlighted actions
+  (destructive ones are flagged), and your accounts for that app.
+- **Connections**: accounts grouped by app with their status, filterable to those
+  that need attention, with Reconnect and Remove.
+- **Settings**: CLI and account details, sign out, and how the integration handles
+  access and credentials.
+
+Connecting an app opens Composio's authorization page in a new tab. A live panel
+shows how long it has been waiting and updates once the connection is active. The
+page shows skeletons while it loads, spinners on buttons while they work, and toasts
+when actions finish.
+
+The catalog comes from `composio dev toolkits list` and is cached on the Gateway for
+an hour. Searches with few local matches also query Composio's full catalog. The
+curated categories and taglines live in `src/directory.ts`. App logos load in the
+browser from `logos.composio.dev`, and a lettered tile is shown if a logo fails.
 
 Composio acts as one account for the whole Gateway host, so every operation
 that reveals or changes it requires `operator.admin`. Other operators see only
@@ -188,11 +210,18 @@ npm run check
 npm test
 ```
 
-`npm run build` type-checks the sources, bundles the backend into
+`npm run check` type-checks the backend and the page. `npm run build` cleans
+`dist`, compiles the sources, bundles the backend into
 `dist/index.js` with esbuild (only `openclaw` stays external), and runs
 `openclaw plugins build` to bundle the page into `dist/control-ui/` and update
 the manifest's `controlUi` entry. `npm run pack` builds and writes the
 `npm pack` artifact, which includes the bundled skill.
+
+`npm run harness` serves the built page at `http://127.0.0.1:4317` with a stand-in
+Control UI host for visual checks. Catalog and app details come from the real CLI;
+account changes are simulated. Pass `?scenario=` with `missing`, `outdated`,
+`signedout`, `viewer`, `empty`, `slow`, or `ready`; `?tab=`, `?app=<slug>`, and
+`?theme=light` are also supported.
 
 Build and verify a real packed-plugin installation with OpenClaw on `PATH`:
 
