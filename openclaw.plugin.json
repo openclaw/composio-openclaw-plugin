@@ -5,10 +5,7 @@
   "icon": "https://composio.dev/favicon.ico",
   "version": "0.1.0",
   "activation": {
-    "onStartup": true,
-    "onCapabilities": [
-      "hook"
-    ]
+    "onStartup": true
   },
   "skills": [
     "./skills"
@@ -17,5 +14,8 @@
     "type": "object",
     "additionalProperties": false,
     "properties": {}
+  },
+  "contracts": {
+    "tools": []
   }
 }
