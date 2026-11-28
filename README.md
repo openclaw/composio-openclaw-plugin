@@ -55,7 +55,7 @@ The runtime inspection should report one typed `before_prompt_build` hook. The
 The plugin adds a **Composio** page to the Control UI sidebar with two tabs:
 
 - **Settings** shows whether the Composio CLI is installed on the Gateway host,
-  its version against the 0.4.0 minimum, and the signed-in account. It can
+  its version against the page's 0.6.4 minimum, and the signed-in account. It can
   install the CLI with the official installer, start a browser sign-in and
   finish it once you approve, and sign out.
 - **Connections** lists connected app accounts with their status. Enter an app
@@ -88,8 +88,10 @@ composio login --no-skill-install
 composio whoami
 ```
 
-The plugin requires Composio CLI 0.4.0 or newer and OpenClaw 2026.11.10 or newer,
-the first release with the feature-plugin SDK the page uses.
+The agent workflow requires Composio CLI 0.4.0 or newer; the Composio page needs
+0.6.4 or newer, the oldest release verified to emit connection IDs, link JSON,
+and the non-interactive flags it uses. The plugin requires OpenClaw 2026.11.10 or
+newer, the first release with the feature-plugin SDK the page uses.
 `--no-skill-install` avoids installing a duplicate CLI-managed skill because
 this plugin already bundles the OpenClaw workflow. An existing `composio-cli`
 skill can still coexist with the plugin's `composio` skill.

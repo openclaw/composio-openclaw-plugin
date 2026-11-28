@@ -54,15 +54,12 @@ export const contract = defineFeatureContract({
       kind: "action",
       description: "Start a Composio browser sign-in and return its authorization link.",
       input: Empty,
-      output: Type.Object({ url: Url, key: Type.String({ maxLength: 128 }) }, { additionalProperties: false }),
+      output: Type.Object({ url: Url }, { additionalProperties: false }),
     },
     "login.poll": {
       kind: "action",
       description: "Wait briefly for a pending Composio sign-in to complete.",
-      input: Type.Object(
-        { key: Type.String({ minLength: 8, maxLength: 128 }), timeoutSeconds: Type.Integer({ minimum: 1, maximum: 60 }) },
-        { additionalProperties: false },
-      ),
+      input: Type.Object({ timeoutSeconds: Type.Integer({ minimum: 1, maximum: 60 }) }, { additionalProperties: false }),
       output: Type.Object({ signedIn: Type.Boolean(), account: Type.Optional(Account) }, { additionalProperties: false }),
     },
     logout: {

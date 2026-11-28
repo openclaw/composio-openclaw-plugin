@@ -176,7 +176,7 @@ function mountPage(container: HTMLElement, context: ControlUiViewContext) {
   }
 
   async function signIn() {
-    const { url, key } = await feature.invoke("login.start", {});
+    const { url } = await feature.invoke("login.start", {});
     const abort = new AbortController();
     const signal = AbortSignal.any([abort.signal, lifetime.signal]);
     pending = { kind: "login", url, label: "Open Composio sign-in", abort };
@@ -184,7 +184,7 @@ function mountPage(container: HTMLElement, context: ControlUiViewContext) {
     const deadline = Date.now() + AUTH_WAIT_MS;
     try {
       while (!signal.aborted && Date.now() < deadline) {
-        const result = await feature.invoke("login.poll", { key, timeoutSeconds: 20 });
+        const result = await feature.invoke("login.poll", { timeoutSeconds: 20 });
         if (signal.aborted) return;
         if (result.signedIn) {
           setNotice("info", "Signed in" + (result.account?.email ? " as " + result.account.email : "") + ".");
@@ -301,7 +301,7 @@ function mountPage(container: HTMLElement, context: ControlUiViewContext) {
         setNotice("info", "Installed Composio CLI" + (result.version ? " " + result.version : "") + ".");
       }), "primary"));
     } else if (!status.supported) {
-      panel.append(element("p", { className: "composio-muted", text: "Upgrade the CLI on the Gateway host with composio upgrade, then refresh." }));
+      panel.append(element("p", { className: "composio-muted", text: "This page needs Composio CLI " + status.minimumVersion + " or newer. Upgrade it on the Gateway host with composio upgrade, then refresh." }));
     } else if (!status.signedIn) {
       if (!pending) actions.append(button(busy === "login" ? "Starting…" : "Sign in to Composio", () => void perform("login", signIn), "primary"));
     } else {

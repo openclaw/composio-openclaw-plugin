@@ -29,7 +29,7 @@ test("status shows the account only to administrators", async () => {
   assert.deepEqual(await handlers.status({}, admin), {
     installed: true,
     version: "0.6.4",
-    minimumVersion: "0.4.0",
+    minimumVersion: "0.6.4",
     supported: true,
     signedIn: true,
     account: { email: "a@example.com", organization: "acme" },
@@ -38,7 +38,7 @@ test("status shows the account only to administrators", async () => {
   assert.deepEqual(await handlers.status({}, writer), {
     installed: true,
     version: "0.6.4",
-    minimumVersion: "0.4.0",
+    minimumVersion: "0.6.4",
     supported: true,
     canManage: false,
   });
@@ -48,11 +48,11 @@ test("status reports a missing or outdated CLI", async () => {
   const missing = createHandlers(fakeCli({ binary: async () => undefined, version: async () => undefined }));
   assert.deepEqual(await missing.status({}, admin), {
     installed: false,
-    minimumVersion: "0.4.0",
+    minimumVersion: "0.6.4",
     supported: false,
     canManage: true,
   });
-  const old = createHandlers(fakeCli({ version: async () => "0.3.2" }));
+  const old = createHandlers(fakeCli({ version: async () => "0.4.0" }));
   const status = await old.status({}, admin);
   assert.equal(status.supported, false);
   assert.equal(status.signedIn, undefined);
@@ -64,7 +64,7 @@ test("every mutating or account-revealing operation requires admin", async () =>
   const cases = [
     ["cli.install", {}],
     ["login.start", {}],
-    ["login.poll", { key: "abcdefgh", timeoutSeconds: 5 }],
+    ["login.poll", { timeoutSeconds: 5 }],
     ["logout", {}],
     ["connections.list", {}],
     ["link.start", { toolkit: "gmail" }],
@@ -86,7 +86,8 @@ test("admin operations reach the CLI", async () => {
     toolkit: "gmail",
   });
   assert.deepEqual(await handlers["connection.remove"]({ connectionId: "ca_a" }, admin), { ok: true });
-  assert.deepEqual(await handlers["login.poll"]({ key: "abcdefgh", timeoutSeconds: 5 }, admin), { signedIn: false });
+  assert.deepEqual(await handlers["login.poll"]({ timeoutSeconds: 5 }, admin), { signedIn: false });
+  assert.deepEqual(await handlers["login.start"]({}, admin), { url: "https://dashboard.composio.dev/?cliKey=abcdefgh" });
   assert.deepEqual(cli.calls, ["remove:ca_a"]);
 });
 

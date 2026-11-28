@@ -63,11 +63,12 @@ export function createHandlers(cli: ComposioCli): FeatureHandlers<typeof contrac
     },
     async "login.start"(_input, context) {
       requireAdmin(context);
-      return await cli.startLogin();
+      const { url } = await cli.startLogin();
+      return { url };
     },
     async "login.poll"(input, context) {
       requireAdmin(context);
-      const account = await cli.pollLogin(input.key, input.timeoutSeconds);
+      const account = await cli.pollLogin(input.timeoutSeconds);
       return account ? { signedIn: true, account: publicAccount(account) } : { signedIn: false };
     },
     async logout(_input, context) {

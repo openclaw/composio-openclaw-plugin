@@ -4,7 +4,8 @@ import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 
-export const MINIMUM_CLI_VERSION = "0.4.0";
+/** Oldest CLI verified to emit the connection IDs, link JSON, and non-interactive flags the page uses. */
+export const MINIMUM_CLI_VERSION = "0.6.4";
 export const INSTALLER_URL = "https://composio.dev/install";
 
 const MAX_OUTPUT_BYTES = 1024 * 1024;
@@ -250,13 +251,6 @@ export function assertAccountSelector(selector: string): string {
   return selector;
 }
 
-export function assertCliKey(key: string): string {
-  if (!CLI_KEY.test(key)) {
-    throw new Error("Invalid sign-in session");
-  }
-  return key;
-}
-
 function failureMessage(result: RunResult, fallback: string): string {
   if (result.timedOut) {
     return fallback + ": Composio CLI timed out";
@@ -324,14 +318,26 @@ export class ComposioCli {
     return { url, key };
   }
 
-  /** Waits briefly for a pending browser sign-in and returns the account once it completes. */
-  async pollLogin(key: string, timeoutSeconds: number): Promise<Account | undefined> {
+  /**
+   * Waits briefly for the CLI's most recent pending browser sign-in and returns the account
+   * once it completes. The CLI rejects --key together with --poll, so this uses its cached
+   * pending login; a missing pending login is an error rather than a signed-out result.
+   */
+  async pollLogin(timeoutSeconds: number): Promise<Account | undefined> {
     const seconds = Math.max(1, Math.min(60, Math.trunc(timeoutSeconds)));
-    await this.run(
-      ["login", "--key", assertCliKey(key), "--poll", "--timeout", String(seconds), "--yes", "--no-skill-install"],
+    const result = await this.run(
+      ["login", "--poll", "--timeout", String(seconds), "--yes", "--no-skill-install"],
       (seconds + 15) * 1000,
     );
-    return await this.whoami();
+    const account = await this.whoami();
+    if (account) {
+      return account;
+    }
+    const output = result.stdout + "\n" + result.stderr;
+    if (result.code !== 0 && !parseAuthorizationUrl(output)) {
+      throw new Error(failureMessage(result, "Composio sign-in failed"));
+    }
+    return undefined;
   }
 
   async logout(): Promise<void> {

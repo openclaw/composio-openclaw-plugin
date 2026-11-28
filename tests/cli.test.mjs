@@ -126,15 +126,36 @@ test("starts sign-in without a browser or skill install", async () => {
   assert.deepEqual(calls[0], ["composio", "login", "--no-browser", "--no-wait", "--no-skill-install"]);
 });
 
-test("polls a specific sign-in session and bounds its wait", async () => {
+test("polls the pending sign-in without --key and bounds its wait", async () => {
   const { home } = await homeWithBinary();
   const calls = [];
   const cli = new ComposioCli(
-    fakeEnvironment(home, { "login --key": { stdout: "{}" }, whoami: { stdout: JSON.stringify({ email: "a@b.c" }) } }, calls),
+    fakeEnvironment(home, { "login --poll": { stdout: "{}" }, whoami: { stdout: JSON.stringify({ email: "a@b.c" }) } }, calls),
   );
-  assert.deepEqual(await cli.pollLogin("ccec1132-fa9f", 600), { email: "a@b.c" });
-  assert.deepEqual(calls[0], ["composio", "login", "--key", "ccec1132-fa9f", "--poll", "--timeout", "60", "--yes", "--no-skill-install"]);
-  await assert.rejects(cli.pollLogin("--yes", 5));
+  assert.deepEqual(await cli.pollLogin(600), { email: "a@b.c" });
+  assert.deepEqual(calls[0], ["composio", "login", "--poll", "--timeout", "60", "--yes", "--no-skill-install"]);
+});
+
+test("keeps waiting while the sign-in is still pending", async () => {
+  const { home } = await homeWithBinary();
+  const cli = new ComposioCli(
+    fakeEnvironment(home, {
+      "login --poll": { code: 1, stdout: "Still pending. Open https://dashboard.composio.dev/?cliKey=ccec1132-fa9f" },
+      whoami: { code: 1, stdout: "You are not logged in yet." },
+    }),
+  );
+  assert.equal(await cli.pollLogin(5), undefined);
+});
+
+test("reports a sign-in poll the CLI rejects", async () => {
+  const { home } = await homeWithBinary();
+  const cli = new ComposioCli(
+    fakeEnvironment(home, {
+      "login --poll": { code: 1, stdout: "No pending login found. Run `composio login < /dev/null` first." },
+      whoami: { code: 1, stdout: "You are not logged in yet." },
+    }),
+  );
+  await assert.rejects(cli.pollLogin(5), /No pending login found/u);
 });
 
 test("links without waiting or opening a browser", async () => {
