@@ -15,10 +15,11 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc --project tsconfig.json && openclaw plugins build",
+    "build": "tsc --project tsconfig.json && esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --external:openclaw --outfile=dist/index.js --allow-overwrite --log-level=warning && openclaw plugins build",
     "check": "tsc --project tsconfig.json --noEmit",
     "validate": "openclaw plugins validate --json",
-    "test": "npm run build && node --test tests/*.test.mjs"
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "pack": "npm run build && npm pack"
   },
   "peerDependencies": {
     "openclaw": ">=2026.11.10"
@@ -32,6 +33,7 @@
     "@types/node": "24.3.0",
     "esbuild": "0.28.2",
     "openclaw": "2026.11.10",
+    "typebox": "^1.3.17",
     "typescript": "5.9.2"
   },
   "openclaw": {
@@ -74,8 +76,5 @@
     "integrations",
     "automation",
     "cli"
-  ],
-  "dependencies": {
-    "typebox": "^1.3.17"
-  }
+  ]
 }
