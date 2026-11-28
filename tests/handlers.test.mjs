@@ -69,6 +69,8 @@ test("every mutating or account-revealing operation requires admin", async () =>
     ["connections.list", {}],
     ["link.start", { toolkit: "gmail" }],
     ["connection.remove", { connectionId: "ca_a" }],
+    ["catalog.list", { offset: 0, limit: 10 }],
+    ["app.details", { slug: "gmail" }],
   ];
   for (const [name, input] of cases) {
     await assert.rejects(handlers[name](input, writer), /administrator/u, name);

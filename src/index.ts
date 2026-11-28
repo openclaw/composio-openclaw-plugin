@@ -4,6 +4,7 @@ import {
   type FeatureInvocationContext,
 } from "openclaw/plugin-sdk/feature-plugin";
 import { ComposioCli, MINIMUM_CLI_VERSION, compareVersions, type Account } from "./cli.js";
+import { Catalog } from "./catalog.js";
 import { COMPOSIO_CONTEXT } from "./context.js";
 import { contract } from "./contract.js";
 
@@ -27,7 +28,10 @@ function publicAccount(account: Account): { email?: string; organization?: strin
   return result;
 }
 
-export function createHandlers(cli: ComposioCli): FeatureHandlers<typeof contract> {
+export function createHandlers(
+  cli: ComposioCli,
+  catalog: Pick<Catalog, "list" | "appDetails"> = new Catalog(cli),
+): FeatureHandlers<typeof contract> {
   let installing: Promise<void> | undefined;
   return {
     async status(_input, context) {
@@ -83,6 +87,20 @@ export function createHandlers(cli: ComposioCli): FeatureHandlers<typeof contrac
     async "link.start"(input, context) {
       requireAdmin(context);
       return await cli.startLink(input.toolkit, input.alias);
+    },
+    async "catalog.list"(input, context) {
+      requireAdmin(context);
+      const request: { query?: string; category?: string; offset: number; limit: number } = {
+        offset: input.offset,
+        limit: input.limit,
+      };
+      if (input.query) request.query = input.query;
+      if (input.category) request.category = input.category;
+      return await catalog.list(request);
+    },
+    async "app.details"(input, context) {
+      requireAdmin(context);
+      return await catalog.appDetails(input.slug);
     },
     async "connection.remove"(input, context) {
       requireAdmin(context);

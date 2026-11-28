@@ -236,6 +236,122 @@ export function parseLinkStart(output: string): LinkStart {
   return { connectionId, url, toolkit };
 }
 
+export type Toolkit = {
+  slug: string;
+  name: string;
+  description: string;
+  toolsCount: number;
+  triggersCount: number;
+  noAuth: boolean;
+};
+
+function parseJsonArray(output: string): unknown[] | undefined {
+  const start = output.indexOf("[");
+  const end = output.lastIndexOf("]");
+  if (start < 0 || end < start) {
+    return undefined;
+  }
+  try {
+    const value: unknown = JSON.parse(output.slice(start, end + 1));
+    return Array.isArray(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function count(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0;
+}
+
+function clip(value: string, length: number): string {
+  return value.length > length ? value.slice(0, length - 1).trimEnd() + "…" : value;
+}
+
+export function parseToolkits(output: string): Toolkit[] {
+  const entries = parseJsonArray(output);
+  if (!entries) {
+    throw new Error("Composio returned an unreadable app list");
+  }
+  const toolkits: Toolkit[] = [];
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    const item = asRecord(entry);
+    const slug = optionalString(item?.slug);
+    if (!item || !slug || !TOOLKIT_SLUG.test(slug) || seen.has(slug) || item.enabled === false) {
+      continue;
+    }
+    seen.add(slug);
+    toolkits.push({
+      slug,
+      name: clip(optionalString(item.name) ?? slug, 80),
+      description: clip(optionalString(item.description) ?? "", 280),
+      toolsCount: count(item.tools_count),
+      triggersCount: count(item.triggers_count),
+      noAuth: item.is_no_auth === true,
+    });
+  }
+  return toolkits;
+}
+
+export type ToolkitInfo = {
+  slug: string;
+  name: string;
+  description: string;
+  toolsCount: number;
+  triggersCount: number;
+  noAuth: boolean;
+  managedAuth: string[];
+  authModes: string[];
+};
+
+function stringList(value: unknown, limit: number): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string" && item.length <= 64).slice(0, limit)
+    : [];
+}
+
+export function parseToolkitInfo(output: string): ToolkitInfo {
+  const record = asRecord(parseJson(output));
+  const slug = optionalString(record?.slug);
+  if (!record || !slug) {
+    throw new Error("Composio returned unreadable app details");
+  }
+  const meta = asRecord(record.meta) ?? {};
+  return {
+    slug,
+    name: clip(optionalString(record.name) ?? slug, 80),
+    description: clip(optionalString(meta.description) ?? "", 600),
+    toolsCount: count(meta.tools_count),
+    triggersCount: count(meta.triggers_count),
+    noAuth: record.is_no_auth === true,
+    managedAuth: stringList(record.composio_managed_auth_schemes, 8),
+    authModes: stringList(record.auth_modes, 8),
+  };
+}
+
+export type ToolSummary = { name: string; description: string; destructive: boolean };
+
+export function parseTools(output: string, limit: number): ToolSummary[] {
+  const entries = parseJsonArray(output) ?? [];
+  const tools: ToolSummary[] = [];
+  for (const entry of entries) {
+    const item = asRecord(entry);
+    const name = optionalString(item?.name) ?? optionalString(item?.slug);
+    if (!item || !name) {
+      continue;
+    }
+    tools.push({
+      name: clip(name, 80),
+      description: clip(optionalString(item.description) ?? "", 200),
+      destructive: stringList(item.tags, 32).includes("destructiveHint"),
+    });
+    if (tools.length >= limit) {
+      break;
+    }
+  }
+  return tools;
+}
+
 export function assertToolkit(toolkit: string): string {
   const slug = toolkit.trim().toLowerCase();
   if (!TOOLKIT_SLUG.test(slug)) {
@@ -366,6 +482,39 @@ export class ComposioCli {
       throw new Error(failureMessage(result, "Could not start linking " + slug));
     }
     return parseLinkStart(result.stdout);
+  }
+
+  /** Lists Composio's app catalog, most popular first; a query searches the whole catalog. */
+  async toolkits(options: { query?: string; limit: number }): Promise<Toolkit[]> {
+    const args = ["dev", "toolkits", "list", "--limit", String(Math.max(1, Math.min(1000, Math.trunc(options.limit))))];
+    if (options.query) {
+      args.push("--query", options.query.slice(0, 80));
+    }
+    const result = await this.run(args, 90_000);
+    if (result.code !== 0) {
+      throw new Error(failureMessage(result, "Could not load the Composio app catalog"));
+    }
+    return parseToolkits(result.stdout);
+  }
+
+  async toolkitInfo(toolkit: string): Promise<ToolkitInfo> {
+    const result = await this.run(["dev", "toolkits", "info", assertToolkit(toolkit)], 45_000);
+    if (result.code !== 0) {
+      throw new Error(failureMessage(result, "Could not load details for " + toolkit));
+    }
+    return parseToolkitInfo(result.stdout);
+  }
+
+  /** Returns the toolkit's most important tools, falling back to its first tools. */
+  async toolHighlights(toolkit: string, limit: number): Promise<ToolSummary[]> {
+    const slug = assertToolkit(toolkit);
+    const important = await this.run(["tools", "list", slug, "--tags", "important", "--limit", String(limit)], 45_000);
+    const tools = important.code === 0 ? parseTools(important.stdout, limit) : [];
+    if (tools.length > 0) {
+      return tools;
+    }
+    const any = await this.run(["tools", "list", slug, "--limit", String(limit)], 45_000);
+    return any.code === 0 ? parseTools(any.stdout, limit) : [];
   }
 
   async removeConnection(connectionId: string): Promise<void> {

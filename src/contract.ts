@@ -24,6 +24,28 @@ const Connection = Type.Object(
   { additionalProperties: false },
 );
 
+const Slug = Type.String({ minLength: 1, maxLength: 64, pattern: "^[a-z0-9][a-z0-9_-]*$" });
+const CategoryId = Type.String({ maxLength: 32 });
+const Text = (maxLength: number) => Type.String({ maxLength });
+const CatalogItem = Type.Object(
+  {
+    slug: Slug,
+    name: Text(80),
+    description: Text(280),
+    toolsCount: Type.Integer({ minimum: 0 }),
+    triggersCount: Type.Integer({ minimum: 0 }),
+    noAuth: Type.Boolean(),
+    featured: Type.Boolean(),
+    category: Type.Optional(CategoryId),
+    tagline: Type.Optional(Text(160)),
+  },
+  { additionalProperties: false },
+);
+const ToolSummary = Type.Object(
+  { name: Text(80), description: Text(200), destructive: Type.Boolean() },
+  { additionalProperties: false },
+);
+
 export const contract = defineFeatureContract({
   pluginId: "composio",
   operations: {
@@ -82,6 +104,55 @@ export const contract = defineFeatureContract({
         { additionalProperties: false },
       ),
       output: Type.Object({ connectionId: ConnectionId, url: Url, toolkit: Type.String({ maxLength: 64 }) }, { additionalProperties: false }),
+    },
+    "catalog.list": {
+      kind: "query",
+      description: "Browse and search Composio's app catalog with curated categories.",
+      input: Type.Object(
+        {
+          query: Type.Optional(Type.String({ maxLength: 80 })),
+          category: Type.Optional(CategoryId),
+          offset: Type.Integer({ minimum: 0, maximum: 5000 }),
+          limit: Type.Integer({ minimum: 1, maximum: 60 }),
+        },
+        { additionalProperties: false },
+      ),
+      output: Type.Object(
+        {
+          items: Type.Array(CatalogItem, { maxItems: 60 }),
+          total: Type.Integer({ minimum: 0 }),
+          catalogSize: Type.Integer({ minimum: 0 }),
+          categories: Type.Array(
+            Type.Object(
+              { id: CategoryId, label: Text(64), count: Type.Integer({ minimum: 0 }) },
+              { additionalProperties: false },
+            ),
+            { maxItems: 32 },
+          ),
+        },
+        { additionalProperties: false },
+      ),
+    },
+    "app.details": {
+      kind: "query",
+      description: "Describe one Composio app: authentication, counts, and highlighted actions.",
+      input: Type.Object({ slug: Slug }, { additionalProperties: false }),
+      output: Type.Object(
+        {
+          slug: Slug,
+          name: Text(80),
+          description: Text(600),
+          toolsCount: Type.Integer({ minimum: 0 }),
+          triggersCount: Type.Integer({ minimum: 0 }),
+          noAuth: Type.Boolean(),
+          managedAuth: Type.Array(Text(64), { maxItems: 8 }),
+          authModes: Type.Array(Text(64), { maxItems: 8 }),
+          category: Type.Optional(CategoryId),
+          tagline: Type.Optional(Text(160)),
+          highlights: Type.Array(ToolSummary, { maxItems: 8 }),
+        },
+        { additionalProperties: false },
+      ),
     },
     "connection.remove": {
       kind: "action",

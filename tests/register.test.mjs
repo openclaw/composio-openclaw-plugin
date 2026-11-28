@@ -30,6 +30,8 @@ test("registers the prompt hook and session actions without agent tools", () => 
   assert.deepEqual(hooks[0].options, { requiresToolAuthority: true });
   assert.deepEqual(tools, []);
   assert.deepEqual(actions.map((action) => action.id).sort(), [
+    "app.details",
+    "catalog.list",
     "cli.install",
     "connection.remove",
     "connections.list",
