@@ -50,11 +50,37 @@ openclaw skills info composio --json
 The runtime inspection should report one typed `before_prompt_build` hook. The
 `composio` skill should be eligible, model-visible, and user-invocable.
 
-### Install the Composio CLI
+## Composio page
 
-The OpenClaw plugin does not install or sign in to the separate Composio CLI.
-When the CLI is missing, old, or signed out, OpenClaw asks the trusted operator
-before changing the execution environment.
+The plugin adds a **Composio** page to the Control UI sidebar with two tabs:
+
+- **Settings** shows whether the Composio CLI is installed on the Gateway host,
+  its version against the 0.4.0 minimum, and the signed-in account. It can
+  install the CLI with the official installer, start a browser sign-in and
+  finish it once you approve, and sign out.
+- **Connections** lists connected app accounts with their status. Enter an app
+  such as `gmail` to start linking it: the page shows Composio's authorization
+  link and updates once the connection is active. Expired accounts offer
+  **Reconnect**, and any account can be removed.
+
+Composio acts as one account for the whole Gateway host, so every operation
+that reveals or changes it requires `operator.admin`. Other operators see only
+whether the CLI is installed. The page runs the local `composio` executable
+directly, without a shell, and never exposes these operations as agent tools.
+
+Installing downloads the official Composio release into `~/.composio`, adds a
+`composio` command in `~/.local/bin`, and may add a managed block to supported
+shell startup files. The page resolves the CLI from `PATH` and then from those
+default locations, so it works before a new shell picks up the PATH change.
+
+Native plugin pages need the Control UI served by this Gateway over HTTPS or
+a browser-trusted loopback address.
+
+### Install the Composio CLI manually
+
+The page above is the easiest route. Without it, install and sign in from a
+shell on the Gateway host. When the CLI is missing, old, or signed out, the
+agent asks the trusted operator before changing the execution environment.
 
 ```bash
 curl -fsSL https://composio.dev/install | sh
@@ -62,7 +88,8 @@ composio login --no-skill-install
 composio whoami
 ```
 
-The plugin requires Composio CLI 0.4.0 or newer and OpenClaw 2026.9.1 or newer.
+The plugin requires Composio CLI 0.4.0 or newer and OpenClaw 2026.11.10 or newer,
+the first release with the feature-plugin SDK the page uses.
 `--no-skill-install` avoids installing a duplicate CLI-managed skill because
 this plugin already bundles the OpenClaw workflow. An existing `composio-cli`
 skill can still coexist with the plugin's `composio` skill.
@@ -151,14 +178,19 @@ without authorization.
 
 ## Development
 
-Install dependencies and run all static and unit contracts:
+Install dependencies, then build and run the unit tests:
 
 ```bash
 npm ci --ignore-scripts
 npm run check
 npm test
-python3 -m unittest discover -s tests -v
 ```
+
+`npm run build` type-checks the sources, bundles the backend into
+`dist/index.js` with esbuild (only `openclaw` stays external), and runs
+`openclaw plugins build` to bundle the page into `dist/control-ui/` and update
+the manifest's `controlUi` entry. `npm run pack` builds and writes the
+`npm pack` artifact, which includes the bundled skill.
 
 Build and verify a real packed-plugin installation with OpenClaw on `PATH`:
 

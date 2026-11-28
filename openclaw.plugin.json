@@ -3,7 +3,7 @@
   "name": "Composio",
   "description": "Use the local Composio CLI for authenticated external-app actions.",
   "icon": "https://composio.dev/favicon.ico",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "activation": {
     "onStartup": true
   },

@@ -1,6 +1,6 @@
 {
   "name": "@composio/composio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Connect OpenClaw to 1,000+ apps through the Composio CLI",
   "author": {
     "name": "Composio",

@@ -18,6 +18,10 @@ host credentials or disabling isolation.
 
 ## Install the CLI
 
+The Control UI's **Composio** page can install the CLI and sign in without a
+shell. Point the trusted operator there when they can open it; otherwise follow
+the steps below.
+
 If `command -v composio` already succeeds in the execution environment, do not
 reinstall or upgrade it. Continue to the sign-in check below.
 

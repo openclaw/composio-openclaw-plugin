@@ -2,7 +2,7 @@
 name: composio
 description: Read from or act on external apps (email, calendar, chat, source control, tickets, CRM, storage) through the Composio CLI, even when the user does not name Composio. Not for local files, shell, browser, or public web search.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   openclaw:
     emoji: "🔌"
     homepage: https://docs.composio.dev/docs/cli
