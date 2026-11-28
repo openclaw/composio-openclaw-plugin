@@ -20,6 +20,7 @@
     "src/**/*.ts"
   ],
   "exclude": [
-    "src/control-ui.ts"
+    "src/control-ui.ts",
+    "src/ui/**"
   ]
 }

@@ -15,11 +15,13 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc --project tsconfig.json && esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --external:openclaw --outfile=dist/index.js --allow-overwrite --log-level=warning && openclaw plugins build",
-    "check": "tsc --project tsconfig.json --noEmit",
+    "build": "npm run clean && tsc --project tsconfig.json && esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --external:openclaw --outfile=dist/index.js --allow-overwrite --log-level=warning && openclaw plugins build",
+    "check": "tsc --project tsconfig.json --noEmit && tsc --project tsconfig.ui.json",
     "validate": "openclaw plugins validate --json",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "pack": "npm run build && npm pack"
+    "pack": "npm run build && npm pack",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "harness": "npm run build && node tests/harness/server.mjs"
   },
   "peerDependencies": {
     "openclaw": ">=2026.11.10"
