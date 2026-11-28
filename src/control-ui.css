@@ -1,0 +1,30 @@
+.composio-page { display: grid; gap: 16px; padding: 24px; max-width: 760px; color: var(--text); }
+.composio-header h1 { margin: 0 0 4px; font-size: 1.5rem; }
+.composio-header p { margin: 0; }
+.composio-muted { color: var(--muted, var(--text)); opacity: 0.75; margin: 0; }
+.composio-error { color: var(--danger, #c62828); margin: 0; }
+.composio-notice { color: var(--success, var(--text)); margin: 0; }
+.composio-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.composio-tab { padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.composio-tab[aria-selected="true"] { border-bottom-color: var(--accent); font-weight: 600; }
+.composio-panel { display: grid; gap: 14px; }
+.composio-heading { margin: 8px 0 0; font-size: 1rem; }
+.composio-details { display: grid; gap: 8px; margin: 0; }
+.composio-row { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.composio-row dt { min-width: 120px; font-weight: 600; }
+.composio-row dd { margin: 0; overflow-wrap: anywhere; }
+.composio-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.composio-button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; cursor: pointer; }
+.composio-button--primary { border-color: transparent; background: var(--accent); color: var(--accent-foreground, var(--text)); }
+.composio-button--danger { color: var(--danger, #c62828); }
+.composio-button:disabled { opacity: 0.5; cursor: default; }
+.composio-auth { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
+.composio-link { padding: 8px 14px; border-radius: 6px; background: var(--accent); color: var(--accent-foreground, var(--text)); text-decoration: none; }
+.composio-connect { display: flex; flex-wrap: wrap; gap: 8px; }
+.composio-input { flex: 1 1 200px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+.composio-connections { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.composio-connection { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.composio-connection-name { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; overflow-wrap: anywhere; }
+.composio-badge { padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; border: 1px solid var(--border); }
+.composio-badge--active { border-color: var(--success, #2e7d32); color: var(--success, #2e7d32); }
+.composio-badge--expired, .composio-badge--failed { border-color: var(--danger, #c62828); color: var(--danger, #c62828); }

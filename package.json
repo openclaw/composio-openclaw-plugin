@@ -56,7 +56,8 @@
     "build": {
       "openclawVersion": "2026.11.10",
       "pluginSdkVersion": "2026.11.10"
-    }
+    },
+    "controlUi": "./src/control-ui.ts"
   },
   "engines": {
     "node": ">=22.22.3 <23 || >=24.15.0 <25 || >=25.9.0"

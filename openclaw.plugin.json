@@ -15,6 +15,12 @@
     "additionalProperties": false,
     "properties": {}
   },
+  "controlUi": {
+    "entry": "dist/control-ui/e6ad41b44575a878c3da978056332d302b8b919b5ce815cd2ef3cf165f04e838/index.js",
+    "styles": [
+      "dist/control-ui/e6ad41b44575a878c3da978056332d302b8b919b5ce815cd2ef3cf165f04e838/index.css"
+    ]
+  },
   "contracts": {
     "tools": []
   }
