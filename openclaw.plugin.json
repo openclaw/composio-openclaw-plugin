@@ -3,12 +3,9 @@
   "name": "Composio",
   "description": "Use the local Composio CLI for authenticated external-app actions.",
   "icon": "https://composio.dev/favicon.ico",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "activation": {
-    "onStartup": true,
-    "onCapabilities": [
-      "hook"
-    ]
+    "onStartup": true
   },
   "skills": [
     "./skills"
@@ -17,5 +14,14 @@
     "type": "object",
     "additionalProperties": false,
     "properties": {}
+  },
+  "controlUi": {
+    "entry": "dist/control-ui/0a20311ca853d9ccfab18802063b0c760d58d7c093c11e3166ffb5b594e07892/index.js",
+    "styles": [
+      "dist/control-ui/0a20311ca853d9ccfab18802063b0c760d58d7c093c11e3166ffb5b594e07892/index.css"
+    ]
+  },
+  "contracts": {
+    "tools": []
   }
 }
