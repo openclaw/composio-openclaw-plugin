@@ -16,9 +16,9 @@
     "properties": {}
   },
   "controlUi": {
-    "entry": "dist/control-ui/a59ac59fd13ef152e2f8ce393a93ad1b30325134cb01465c7b423855a95d2d16/index.js",
+    "entry": "dist/control-ui/06e6e0877e74e51ac542ca6ee76ea8841c24648ad4d2bd2e7ef6b41acdd22715/index.js",
     "styles": [
-      "dist/control-ui/a59ac59fd13ef152e2f8ce393a93ad1b30325134cb01465c7b423855a95d2d16/index.css"
+      "dist/control-ui/06e6e0877e74e51ac542ca6ee76ea8841c24648ad4d2bd2e7ef6b41acdd22715/index.css"
     ]
   },
   "contracts": {
