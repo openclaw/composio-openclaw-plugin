@@ -136,7 +136,7 @@ export default defineControlUiPlugin({
   id: "composio",
   activate(host) {
     const removePage = host.ui.registerPage({ id: PAGE_ID, label: "Composio", mount: mountPage });
-    const removeNavigation = host.ui.registerNavigation({ id: PAGE_ID, label: "Composio", page: { id: PAGE_ID }, icon: "plug" });
+    const removeNavigation = host.ui.registerNavigation({ id: PAGE_ID, label: "Composio", page: { id: PAGE_ID } });
     return () => {
       removeNavigation();
       removePage();

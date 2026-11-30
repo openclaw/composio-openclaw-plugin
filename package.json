@@ -12,7 +12,8 @@
     "skills",
     "openclaw.plugin.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "assets"
   ],
   "scripts": {
     "build": "npm run clean && tsc --project tsconfig.json && esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --external:openclaw --outfile=dist/index.js --allow-overwrite --log-level=warning && openclaw plugins build",
