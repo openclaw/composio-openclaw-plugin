@@ -1632,9 +1632,11 @@
 
 /* App detail dialog */
 .cmp-detail {
+  --cmp-detail-pad: var(--overlay-modal-padding, 24px);
   display: grid;
-  gap: 18px;
-  width: min(640px, 100%);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: var(--openclaw-modal-height-limit, calc(100dvh - 48px));
+  min-width: 0;
   color: var(--text);
 }
 
@@ -1642,6 +1644,11 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  padding: var(--cmp-detail-pad) 16px 16px var(--cmp-detail-pad);
+}
+
+.cmp-detail__head > .cmp-button--icon {
+  align-self: flex-start;
 }
 
 .cmp-detail__title {
@@ -1665,7 +1672,12 @@
 
 .cmp-detail__body {
   display: grid;
+  align-content: start;
   gap: 14px;
+  min-height: 0;
+  padding: 0 var(--cmp-detail-pad) 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .cmp-detail__tagline {
@@ -1782,7 +1794,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding-top: 4px;
+  padding: 14px var(--cmp-detail-pad) var(--cmp-detail-pad);
+  border-top: 1px solid var(--border);
 }
 
 /* Toasts */
