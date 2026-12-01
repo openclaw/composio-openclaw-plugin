@@ -3,6 +3,12 @@
 [![CI](https://github.com/ComposioHQ/composio-openclaw-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/ComposioHQ/composio-openclaw-plugin/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
+> [!WARNING]
+> **Not for distribution.** This repository is a working fork by the OpenClaw
+> team, shared so the Composio team can review it and fold it into the official
+> plugin. It is not an official Composio release. Don't install it from here or
+> republish it; use the official Composio plugin on ClawHub instead.
+
 Connect OpenClaw to [1,000+ apps](https://composio.dev/toolkits) through the
 [Composio CLI](https://docs.composio.dev/docs/cli). Ask for the outcome;
 OpenClaw chooses the workflow, while [Composio](https://composio.dev) handles
