@@ -219,3 +219,38 @@ test("preserves other installer download errors without labeling them revoked", 
     await assert.rejects(new ComposioCli(environment).install(), (error) => error === failure);
   }
 });
+
+
+test("explains an installer curl certificate failure before clipping its output", async () => {
+  const stderr = [
+    "curl: (60) SSL certificate problem: unable to get local issuer certificate",
+    "More details here: https://curl.se/docs/sslcerts.html",
+    "curl failed to verify the legitimacy of the server and therefore could not",
+    "establish a secure connection to it. To learn more about this situation and",
+    "how to fix it, please visit the webpage mentioned above.",
+    "",
+    'error: Failed to download from "https://private.example/archive?token=private-detail"',
+  ].join("\n");
+  const cli = new ComposioCli(fakeEnvironment("", { "": { code: 1, stderr } }));
+  await assert.rejects(cli.install(), (error) => {
+    assert.match(error.message, /TLS certificate verification failed/u);
+    assert.match(error.message, /server or HTTPS proxy administrator/u);
+    assert.match(error.message, /curl.*maintained custom CA bundle/u);
+    assert.match(error.message, /Keep certificate verification enabled/u);
+    assert.doesNotMatch(error.message, /revoked|private-detail|private\.example/u);
+    return true;
+  });
+});
+
+test("preserves timeout and unrelated installer failures", async () => {
+  const cases = [
+    { code: null, timedOut: true, stderr: "curl: (60) certificate problem", expected: "Composio CLI installation failed: Composio CLI timed out" },
+    ...[6, 22, 28].map((code) => ({ code: 1, stderr: `curl: (${code}) original failure`, expected: `Composio CLI installation failed: curl: (${code}) original failure` })),
+    ...["prefix curl: (60) text", "curl: (600) text", "curl: (60)unrelated", "certificate problem"].map((stderr) => ({ code: 1, stderr, expected: "Composio CLI installation failed: " + stderr })),
+    { code: 1, stdout: "curl: (60) text", stderr: "original stderr", expected: "Composio CLI installation failed: original stderr" },
+  ];
+  for (const { expected, ...result } of cases) {
+    await assert.rejects(new ComposioCli(fakeEnvironment("", { "": result })).install(), { message: expected });
+  }
+  await new ComposioCli(fakeEnvironment("", { "": { code: 0, stderr: "curl: (60) text" } })).install();
+});
