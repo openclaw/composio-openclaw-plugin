@@ -404,7 +404,17 @@ export class ComposioCli {
 
   /** Downloads the official installer over HTTPS and runs it with sh, without a shell pipeline. */
   async install(): Promise<void> {
-    const script = await this.environment.fetchText(INSTALLER_URL);
+    const script = await this.environment.fetchText(INSTALLER_URL).catch((error: unknown) => {
+      if (error instanceof Error && asRecord(error.cause)?.code === "CERT_REVOKED") {
+        throw new Error(
+          "Composio installer download blocked: the TLS certificate was revoked. " +
+            "Contact the server or HTTPS proxy administrator to replace it, then retry. " +
+            "Keep certificate verification enabled.",
+          { cause: error },
+        );
+      }
+      throw error;
+    });
     if (!script.startsWith("#!")) {
       throw new Error("The Composio installer download was not a shell script");
     }

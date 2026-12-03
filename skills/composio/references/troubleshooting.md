@@ -26,6 +26,15 @@ This skill requires CLI `0.4.0` or newer for `--no-skill-install`, `--poll`,
 release, ask the trusted operator to authorize `composio upgrade`, then verify
 the version again. Do not upgrade on your own initiative.
 
+## Installer certificate revoked
+
+If the Composio page reports that the installer TLS certificate was revoked,
+the download was blocked before the installer ran. Contact the server or
+HTTPS proxy administrator to replace the revoked certificate, then retry
+the installation. Keep certificate verification enabled; do not add the
+revoked certificate to a custom CA bundle or switch to a different downloader
+to bypass the rejection. Other download errors retain their original message.
+
 ## Command appears to hang
 
 `execute` without `-d` and `proxy` without `-d` wait for stdin. Stop the
