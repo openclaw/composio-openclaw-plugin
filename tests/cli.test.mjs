@@ -187,3 +187,35 @@ test("refuses an installer download that is not a script", async () => {
   environment.fetchText = async () => "<html>";
   await assert.rejects(new ComposioCli(environment).install(), /not a shell script/u);
 });
+
+test("explains installer certificate revocation without executing downloaded code", async () => {
+  const calls = [];
+  const environment = fakeEnvironment("", {}, calls);
+  const failure = new TypeError("fetch failed", {
+    cause: Object.assign(new Error("private endpoint details"), { code: "CERT_REVOKED" }),
+  });
+  environment.fetchText = async () => { throw failure; };
+  await assert.rejects(new ComposioCli(environment).install(), (error) => {
+    assert.match(error.message, /TLS certificate was revoked/u);
+    assert.match(error.message, /server or HTTPS proxy administrator/u);
+    assert.match(error.message, /Keep certificate verification enabled/u);
+    assert.doesNotMatch(error.message, /private endpoint details/u);
+    assert.equal(error.cause, failure);
+    return true;
+  });
+  assert.deepEqual(calls, []);
+});
+
+test("preserves other installer download errors without labeling them revoked", async () => {
+  const environment = fakeEnvironment("", {});
+  const failures = [
+    new TypeError("fetch failed", { cause: { code: "ENOTFOUND" } }),
+    new TypeError("fetch failed", { cause: { code: "UNABLE_TO_VERIFY_LEAF_SIGNATURE" } }),
+    new Error("Installer download failed with HTTP 503"),
+    new Error("certificate revoked"),
+  ];
+  for (const failure of failures) {
+    environment.fetchText = async () => { throw failure; };
+    await assert.rejects(new ComposioCli(environment).install(), (error) => error === failure);
+  }
+});
