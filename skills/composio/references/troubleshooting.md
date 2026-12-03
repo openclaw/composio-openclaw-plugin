@@ -33,7 +33,21 @@ the download was blocked before the installer ran. Contact the server or
 HTTPS proxy administrator to replace the revoked certificate, then retry
 the installation. Keep certificate verification enabled; do not add the
 revoked certificate to a custom CA bundle or switch to a different downloader
-to bypass the rejection. Other download errors retain their original message.
+to bypass the rejection.
+
+## Installer curl certificate verification failed
+
+The installer uses curl for later downloads, with trust settings that can differ
+from OpenClaw's Node runtime. If the page reports a TLS certificate verification
+failure in curl, ask the server or HTTPS proxy administrator to check its
+certificate, or correct curl's maintained custom CA bundle (for example, the
+`CURL_CA_BUNDLE` file in the Gateway's execution environment), then retry.
+Keep certificate verification enabled. This message alone does not establish
+revocation; do not restore revoked trust to make installation succeed.
+
+This diagnosis requires curl's explicit error 60 in the installer's stderr.
+Silent installer downloads may omit it; other errors retain their original
+message.
 
 ## Command appears to hang
 

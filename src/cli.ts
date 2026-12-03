@@ -427,6 +427,15 @@ export class ComposioCli {
         env: this.environment.env,
       });
       if (result.code !== 0) {
+        // The shell installer exits 1 for curl failures; inspect its diagnostic before tail clipping.
+        if (!result.timedOut && /^curl: \(60\)(?:[ \t]|$)/mu.test(result.stderr)) {
+          throw new Error(
+            "Composio CLI installation failed: TLS certificate verification failed in curl. " +
+              "Contact the server or HTTPS proxy administrator to check its certificate, " +
+              "or correct curl's maintained custom CA bundle, then retry. " +
+              "Keep certificate verification enabled.",
+          );
+        }
         throw new Error(failureMessage(result, "Composio CLI installation failed"));
       }
     } finally {
