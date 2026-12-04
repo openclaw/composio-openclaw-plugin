@@ -271,6 +271,7 @@ export function openAppDetails(state: PageState, slug: string, host: HTMLElement
     label: state.appName(slug),
     content,
     className: "cmp-dialog",
+    style: "--openclaw-modal-width: 640px",
     onCancel: () => {
       close();
       return true;
