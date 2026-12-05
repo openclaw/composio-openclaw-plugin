@@ -84,13 +84,13 @@ It cannot install software, sign anyone in, link accounts, or run an app action.
 
 When the owning host reports no Composio tools, the tool returns text pointing to the original **Sign in** recommendation. It does not stage a hidden card. When the Gateway advertises Composio's search and connection tools, it returns a separate native app card in the current assistant message. History retains only the app's name and toolkit slug—not a sign-in URL or account data. On hosts without the plugin-owned MCP runtime bridge, no app card is offered.
 
-The card's **Connect** is separate from Composio sign-in. Opening chat history checks the requested toolkit's connection state; it does not initiate consent. A Gateway administrator's click rechecks the toolkit, then requests **one** new link. The plugin accepts only a provider-issued HTTPS Connect Link and opens it in a separate tab. While the attempt is pending, the same card checks for provider confirmation. Closing the tab, elapsed time, a different active account or a changed response format does not confirm the attempt. This flow does not read Gmail, schedule a continuation, or send a message. Non-admins cannot start or inspect a connection.
+The card's **Connect** is separate from Composio sign-in. Opening chat history checks the requested toolkit's connection state; it does not initiate consent. A Gateway administrator's click rechecks the toolkit, then requests **one** new link. The card shows **Preparing authorization** without opening a tab. It opens only a validated provider-issued HTTPS Connect Link; if the browser cannot confirm that it opened, **Open authorization** lets the user open the same link directly. The card displays its own status-aware introduction, including on replay. For a connected app, **Manage** opens the Composio page inside OpenClaw. While the attempt is pending, the same card checks for provider confirmation. Closing the tab, elapsed time, a different active account or a changed response format does not confirm the attempt. This flow does not read Gmail, schedule a continuation, or send a message. Non-admins cannot start or inspect a connection.
 
 ### Hosted response compatibility
 
 The signed-in hosted catalog advertises `COMPOSIO_MANAGE_CONNECTIONS` with explicit per-toolkit `add` and read-only `list` actions. Omitted actions default to `add` and must not be used to check status. The card reads the requested toolkit's account list, not a ranked search result. When the add reply identifies the account (directly or by a single initiated row), only that account can confirm the pending connection. Neither the list nor the ID is sent to chat or the browser. The wait tool is not polled: its description requires the user's confirmation first.
 
-The hosted tools do **not** publish operation-specific output schemas. The adapter recognizes the exact successful JSON shapes documented by [Composio’s card example](https://docs.composio.dev/docs/authentication#render-connection-links-as-cards) and its [published meta-tool schemas](https://github.com/ComposioHQ/composio/blob/382eefd86356a90b2a40769817b501bf611c0aab/docs/public/data/meta-tools.json). Those examples describe Platform sessions, not a captured hosted Gmail response. For an unfamiliar hosted result, the card declines to show a link or mark the attempt connected. Comparing sanitized result shapes during a human-approved hosted run is still required.
+The hosted tools do **not** publish operation-specific output schemas. Tests cover the hosted Gmail list and add response shapes using invented values, including an active account row with extra provider metadata. For an unfamiliar result, the card declines to show a link or confirm an attempt. See [Composio’s card example](https://docs.composio.dev/docs/authentication#render-connection-links-as-cards) and its [published meta-tool schemas](https://github.com/ComposioHQ/composio/blob/382eefd86356a90b2a40769817b501bf611c0aab/docs/public/data/meta-tools.json).
 
 ## Composio page
 
@@ -219,7 +219,7 @@ declaration, and registration in an isolated, real OpenClaw loader. Run
 
 ### Working-fork package
 
-This working fork is not for distribution. Keep `package.json`, the manifest, and
+`0.4.3` identifies the local-preview build with the single-row, status-aware app connection card. Keep `package.json`, the manifest, and
 the bundled skill metadata in sync. `npm pack` is for inspecting and testing
 the artifact locally; it does not publish it. The offline fixture proves page
 rendering, not a live Composio sign-in or app consent. Merging a change here

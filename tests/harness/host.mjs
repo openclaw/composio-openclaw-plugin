@@ -48,7 +48,14 @@ const host = {
   request: gateway.request,
   onEvent: () => () => {},
   subscribe(callback) { subscriptions.add(callback); return () => subscriptions.delete(callback); },
-  navigation: { openPage() {}, pageHref: () => "#" },
+  navigation: {
+    openPage({ id }) {
+      if (!pages.has(id)) throw Error("Unregistered plugin page");
+      inline?.dispose();
+      page = pages.get(id).mount(container, { ...context, props: {} });
+    },
+    pageHref: ({ id }) => "/plugin?plugin=composio&id=" + encodeURIComponent(id),
+  },
   ui: {
     registerInlineView(view) {
       views.set(view.id, view);

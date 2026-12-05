@@ -23,6 +23,23 @@ test("an app status read is scoped to its session and toolkit; a link result is 
   assert.equal(await fixture({ result: { state: "ACTIVE" } }).client.status(), "unavailable");
 });
 
+test("only a pending card retries a failed status read, up to three consecutive failures", async () => {
+  let failing = true;
+  const { client } = fixture({ host: { request: async () => {
+    if (failing) throw Error("The plugin's MCP server is unavailable.");
+    return { ok: true, result: { state: "pending" } };
+  } } });
+  await assert.rejects(client.status()); // An initial read doesn't claim authorization is pending.
+  assert.equal(await client.status(true), "pending");
+  assert.equal(await client.status(true), "pending");
+  failing = false;
+  assert.equal(await client.status(true), "pending");
+  failing = true;
+  assert.equal(await client.status(true), "pending");
+  assert.equal(await client.status(true), "pending");
+  await assert.rejects(client.status(true));
+});
+
 test("accept only the documented HTTPS Connect Link origin and route", async () => {
   assert.equal(await fixture({ result: { url: link } }).client.start(), link);
   for (const url of ["http://connect.composio.dev/link/ln_x", "https://connect.composio.dev.invalid/link/ln_x",

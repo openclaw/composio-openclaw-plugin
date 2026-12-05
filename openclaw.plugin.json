@@ -3,7 +3,7 @@
   "name": "Composio",
   "description": "Sign in to Composio's hosted MCP server for authenticated external-app actions.",
   "icon": "https://composio.dev/favicon.ico",
-  "version": "0.2.0",
+  "version": "0.4.3",
   "activation": {
     "onStartup": true
   },
@@ -16,9 +16,9 @@
     "additionalProperties": false
   },
   "controlUi": {
-    "entry": "dist/control-ui/237db0a8f02c15817ac1ed6240ba46c7b44d2f916c592805ae8db419737bd3a7/index.js",
+    "entry": "dist/control-ui/b4ad4013d2f1cddf19ee8dd04983d6ce2cde0378ac997b23e3433a2bc2c8bbdc/index.js",
     "styles": [
-      "dist/control-ui/237db0a8f02c15817ac1ed6240ba46c7b44d2f916c592805ae8db419737bd3a7/index.css"
+      "dist/control-ui/b4ad4013d2f1cddf19ee8dd04983d6ce2cde0378ac997b23e3433a2bc2c8bbdc/index.css"
     ]
   },
   "mcpServers": {

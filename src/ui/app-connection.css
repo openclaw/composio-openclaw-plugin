@@ -2,40 +2,48 @@
   container-type: inline-size;
   display: grid;
   gap: 8px;
-  width: 512px; /* Room for the listing and the longer authorization actions. */
+  width: 440px;
   max-width: 100%;
   margin-block: 12px 20px;
 }
+.cmp-connection-frame .cmp-connection__preamble { margin: 0; min-height: 1lh; color: var(--text); }
 .cmp-connection,
 .cmp-connection :where(*) { box-sizing: border-box; }
 :where(.cmp-connection) {
-  /* The host's .card wins; this fallback also works in a standalone preview. */
   border-radius: var(--composer-radius, var(--radius-lg, 14px));
   corner-shape: superellipse(1.5);
 }
-.cmp-connection {
-  display: flex;
-  position: relative;
+.card.cmp-connection {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
+  width: 100%;
+  height: 63px;
   min-height: 63px;
   padding: 9px 12px;
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text);
+  white-space: nowrap;
+  overflow-x: auto;
 }
 .cmp-connection:hover { border-color: var(--border-strong, var(--border)); box-shadow: var(--shadow-sm); }
-@container (width < 384px) {
-  .cmp-connection { gap: var(--space-2, 8px); padding-inline: 10px; }
+.cmp-skeleton {
+  display: block;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--muted, #888) 22%, transparent);
+  animation: cmp-skeleton 1.1s ease-in-out infinite alternate;
 }
-.cmp-connection .cmp-connection__listing {
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  gap: inherit;
-  min-width: 0;
-  color: inherit;
-  text-decoration: none;
+.cmp-skeleton--chip { flex: 0 0 32px; height: 32px; border-radius: 9px; }
+.cmp-skeleton__lines { display: grid; flex: 1 1 auto; gap: 8px; min-width: 0; }
+.cmp-skeleton--title { width: 132px; max-width: 100%; height: 14px; }
+.cmp-skeleton--status { width: 88px; max-width: 100%; height: 12px; }
+.cmp-skeleton--action { width: 84px; height: 34px; border-radius: 999px; }
+@keyframes cmp-skeleton { from { opacity: 0.45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cmp-skeleton { animation: none; } }
+@container (width < 384px) {
+  .card.cmp-connection { gap: var(--space-2, 8px); padding-inline: 10px; }
 }
 .cmp-connection__chip { position: relative; display: grid; flex: 0 0 32px; height: 32px; }
 .cmp-connection__chip .cmp-logo {
@@ -62,14 +70,13 @@
   border: 1px solid var(--brand-logo-chip-bg, white);
   border-radius: 4px;
 }
-.cmp-connection__calendar { width: 32px; height: 32px; border-radius: 9px; }
-.cmp-connection__calendar { display: grid; place-items: center; background: var(--brand-logo-chip-bg, white); }
+.cmp-connection__tile { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--brand-logo-chip-bg, white); color: #464650; }
 .cmp-connection__app-mark { width: 20px; height: 20px; object-fit: contain; }
-.cmp-connection__identity { display: grid; min-width: 0; }
-.cmp-connection__name, .cmp-connection__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cmp-connection__name { color: var(--text-strong, var(--text)); font-size: 15px; font-weight: 600; letter-spacing: -.02em; line-height: 22px; }
-.cmp-connection__sub { color: var(--muted); font-size: 13px; line-height: 18px; }
-.cmp-connection__sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cmp-connection__identity { display: grid; align-content: center; gap: 2px; min-width: 0; }
+.cmp-connection__title, .cmp-connection__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-connection__title { color: var(--text-strong, var(--text)); font-size: 15px; letter-spacing: -.02em; line-height: 22px; }
+.cmp-connection__name { font-weight: 600; }
+.cmp-connection__sub { color: var(--muted); font-size: 13px; font-weight: 400; }
 .cmp-connection__status .cmp-icon { color: var(--ok, #55b87c); }
 .cmp-connection__status {
   display: flex;
@@ -82,15 +89,6 @@
   line-height: 18px;
 }
 .cmp-connection__status svg { flex: none; }
-.cmp-connection__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: end;
-  gap: var(--space-2, 8px);
-  max-width: 100%;
-  flex: 0 0 auto;
-}
 .cmp-connection__button {
   display: inline-flex;
   align-items: center;
@@ -111,7 +109,6 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.cmp-connection__button--quiet { border-color: transparent; background: none; }
 :where(:root[data-theme-mode="light"]) .cmp-connection__button:not(.cmp-connection__button--primary:enabled) {
   background: var(--bg);
   border-color: var(--input, var(--border));
@@ -149,20 +146,8 @@
 }
 @keyframes cmp-connection-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cmp-connection__spinner { animation: none; } }
-.cmp-connection__error { flex-basis: 100%; color: var(--danger, var(--muted)); font-size: 13px; }
-.cmp-connection__error:empty { display: none; }
 
 @container (width < 351px) {
-  .cmp-connection { gap: 7px; padding-inline: 8px; }
+  .card.cmp-connection { gap: 7px; padding-inline: 8px; }
   .cmp-connection__button { padding-inline: 8px; }
-  .cmp-connection__actions { gap: 5px; }
-}
-@container (width < 385px) {
-  .cmp-connection[aria-busy="true"]:has(.cmp-connection__actions > :nth-child(2)) { flex-wrap: wrap; }
-  .cmp-connection[aria-busy="true"]:has(.cmp-connection__actions > :nth-child(2)) .cmp-connection__listing { flex-basis: 100%; }
-}
-@container (width < 285px) {
-  .cmp-connection:has(.cmp-connection__status > .cmp-icon) { flex-wrap: wrap; }
-  .cmp-connection:has(.cmp-connection__status > .cmp-icon) .cmp-connection__listing { flex-basis: 100%; }
-  .cmp-connection:has(.cmp-connection__status > .cmp-icon) .cmp-connection__actions { margin-left: auto; }
 }

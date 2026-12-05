@@ -2,7 +2,7 @@
 name: composio
 description: Read from or act on external apps (email, calendar, chat, source control, tickets, CRM, storage) through Composio's tools, even when the user does not name Composio. Not for local files, shell, browser, or public web search.
 metadata:
-  version: "0.2.0"
+  version: "0.4.3"
   openclaw:
     emoji: "🔌"
     homepage: https://docs.composio.dev/docs/composio-connect
@@ -37,7 +37,7 @@ announce app controls or describe an app card as visible. On clients without
 native plugin UI, direct the operator to Composio under Plugins in the
 Gateway's Control UI, where **Accounts** has **Sign in**.
 
-**A request to connect an app is not a request to use it.** When Composio's own tools are available, call `composio_app_connection` with the app, including on the continuation after Composio sign-in. Present its returned card once in this reply, then stop. Describe it as showing the current connection status, not as requiring a click: it may already say **Connected**. Only the user presses **Connect** when offered. Never call the hosted connection or execution tools on the user's behalf to start consent, open a link, or test the mailbox. Do not send another message or resume after app consent unless asked.
+**A request to connect an app is not a request to use it.** When Composio's own tools are available, call `composio_app_connection` with the app, including on the continuation after Composio sign-in. The tool presents its own card with a status-aware introduction. When it returns an inline view, end that turn with exactly `NO_REPLY`. Add no text before or after the card, do not send it again, and do not tell the user to check it. Only the user presses **Connect** when offered. Never call the hosted connection or execution tools on the user's behalf to start consent, open a link, or test the mailbox. Do not send another message or resume after app consent unless asked.
 
 For other external-app work, use the hosted tools only within the user's requested scope.
 
