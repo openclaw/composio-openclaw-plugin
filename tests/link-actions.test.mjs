@@ -39,6 +39,18 @@ test("remount checks only the requested toolkit; only explicit start can initiat
 });
 
 
+test("an unbound consent attempt cannot be confirmed by toolkit activity", async () => {
+  const { send, calls, replies } = harness();
+  replies.push(list(), result("initiated", { redirect_url: url }));
+  assert.equal((await send("link.start")).ok, true);
+  replies.push(list(false), list(true, [{ id, status: "ACTIVE" }]), list(true));
+  assert.equal((await send("link.status")).result.state, "pending");
+  assert.equal((await send("link.status")).result.state, "unavailable");
+  assert.equal((await send("link.status")).result.state, "unavailable");
+  assert.equal((await send("link.start")).ok, false);
+  assert.deepEqual(calls.map(call => call.args.toolkits[0].action), ["list", "add", "list", "list", "list"]);
+});
+
 test("an active toolkit does not verify a different account or expose account metadata", async () => {
   const { send, calls, replies } = harness();
   replies.push(list(), add);

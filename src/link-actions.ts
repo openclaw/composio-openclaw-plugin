@@ -60,12 +60,12 @@ export function registerLinkActions(api: OpenClawPluginApi, now = Date.now) {
       const mine = prior.id ? identified.find(account => account.id === prior.id) : undefined;
       if (mine?.status === "failed") { attempts.delete(toolkit); return status("reconnect"); }
       if (!found.active) return status("pending");
-      if (prior.id) {
-        if (!identified.length) return status("pending");
-        if (!mine) return status("unavailable");
-        if (mine.status !== "active") return status("pending");
-      }
-      // Start refuses a toolkit that is already active, so this attempt made it active.
+      // Another authorization can activate the same toolkit. Without a binding from add,
+      // even a single active row cannot prove that this caller completed this attempt.
+      if (!prior.id) return status("unavailable");
+      if (!identified.length) return status("pending");
+      if (!mine) return status("unavailable");
+      if (mine.status !== "active") return status("pending");
       attempts.delete(toolkit);
       return status("connected");
     }
