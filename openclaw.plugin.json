@@ -1,7 +1,7 @@
 {
   "id": "composio",
   "name": "Composio",
-  "description": "Use the local Composio CLI for authenticated external-app actions.",
+  "description": "Sign in to Composio's hosted MCP server for authenticated external-app actions.",
   "icon": "https://composio.dev/favicon.ico",
   "version": "0.2.0",
   "activation": {
@@ -12,16 +12,25 @@
   ],
   "configSchema": {
     "type": "object",
-    "additionalProperties": false,
-    "properties": {}
+    "properties": {},
+    "additionalProperties": false
   },
   "controlUi": {
-    "entry": "dist/control-ui/baedcd3a3328c47486681a9816a11e06c03978b9ba5acd6017fd2c11b6151615/index.js",
+    "entry": "dist/control-ui/795a04a169e330ca2d399de4ca4fdea71b91a94fe252c2c6df85e3551480e340/index.js",
     "styles": [
-      "dist/control-ui/baedcd3a3328c47486681a9816a11e06c03978b9ba5acd6017fd2c11b6151615/index.css"
+      "dist/control-ui/795a04a169e330ca2d399de4ca4fdea71b91a94fe252c2c6df85e3551480e340/index.css"
     ]
   },
+  "mcpServers": {
+    "composio": {
+      "url": "https://connect.composio.dev/mcp",
+      "transport": "streamable-http",
+      "auth": "oauth"
+    }
+  },
   "contracts": {
-    "tools": []
+    "tools": [
+      "composio_app_connection"
+    ]
   }
 }

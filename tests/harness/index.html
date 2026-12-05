@@ -1,68 +1,13 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Composio page harness</title>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composio offline harness</title>
 <style>
-  :root { --bg:#0e1015; --bg-hover:#1f2330; --card:#161920; --text:#bcbcc0; --text-strong:#f4f4f5; --muted:#8b8b94; --border:#1e2028; --accent:#ff5c5c; --accent-subtle:rgba(255,92,92,.1); --accent-foreground:#0e1015; --ok:#22c55e; --ok-subtle:rgba(34,197,94,.08); --warn:#f59e0b; --warn-subtle:rgba(245,158,11,.08); --danger:#f87171; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; --radius-md:10px; }
-  :root.light { --bg:#faf9f7; --bg-hover:#efebe4; --card:#fff; --text:#403c35; --text-strong:#211e1a; --muted:#6e6960; --border:#e8e4dc; --accent:#bd4531; --accent-subtle:rgba(189,69,49,.08); --accent-foreground:#fff; --ok:#166534; --ok-subtle:rgba(22,101,52,.08); --warn:#92400e; --warn-subtle:rgba(146,64,14,.08); --danger:#b91c1c; }
-  html, body { margin:0; background:var(--bg); color:var(--text); font: 14px/1.45 "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  .harness-dialog { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:16px; background:rgb(0 0 0 / .55); }
-  .harness-dialog__panel { max-height:calc(100vh - 32px); overflow:auto; padding:22px; border:1px solid var(--border); border-radius:16px; background:var(--card); box-shadow:0 24px 64px rgb(0 0 0 / .5); }
+  :root:not([data-reference]) { --bg:#0e1015; --bg-hover:#1f2330; --card:#161920; --text:#bcbcc0; --text-strong:#f4f4f5; --muted:#8b8b94; --border:#1e2028; --accent:#ff5c5c; --accent-subtle:rgba(255,92,92,.1); --accent-foreground:#0e1015; --ok:#22c55e; --ok-subtle:rgba(34,197,94,.08); --warn:#f59e0b; --warn-subtle:rgba(245,158,11,.08); --danger:#f87171; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; --radius-md:10px; }
+  :root:not([data-reference])[data-theme="light"] { --bg:#faf9f7; --bg-hover:#efebe4; --card:#fff; --text:#403c35; --text-strong:#211e1a; --muted:#6e6960; --border:#e8e4dc; --accent:#bd4531; --accent-subtle:rgba(189,69,49,.08); --accent-foreground:#fff; --ok:#166534; --ok-subtle:rgba(22,101,52,.08); --warn:#92400e; --warn-subtle:rgba(146,64,14,.08); --danger:#b91c1c; }
+  :root:not([data-reference]), :root:not([data-reference]) body { margin:0; background:var(--bg); color:var(--text); font: 14px/1.45 "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 </style>
-</head>
-<body>
+</head><body>
 <main id="app"></main>
-<script type="module">
-  const params = new URLSearchParams(location.search);
-  if (params.get("theme") === "light") document.documentElement.classList.add("light");
-  const scenario = params.get("scenario") ?? "ready";
-  const manifest = await (await fetch("/openclaw.plugin.json")).json();
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = "/" + manifest.controlUi.styles[0];
-  document.head.append(link);
-  const plugin = (await import("/" + manifest.controlUi.entry)).default;
-  const pages = new Map();
-  const controller = new AbortController();
-  const host = {
-    pluginId: "composio",
-    signal: controller.signal,
-    connection: { connected: true, canRead: true, canWrite: true, canGrant: true, canAdmin: scenario !== "viewer", assistantAgentId: null },
-    request: async (method, payload) => {
-      const response = await fetch("/rpc", { method: "POST", body: JSON.stringify({ ...payload, scenario }) });
-      return await response.json();
-    },
-    onEvent: () => () => {},
-    subscribe: () => () => {},
-    navigation: { openPage: (target) => console.log("openPage", JSON.stringify(target)), pageHref: () => "#" },
-    components: {
-      mountDialog(container, props) {
-        const overlay = document.createElement("div");
-        overlay.className = "harness-dialog";
-        const panel = document.createElement("div");
-        panel.className = "harness-dialog__panel " + (props.className ?? "");
-        panel.setAttribute("role", "dialog");
-        panel.setAttribute("aria-label", props.label);
-        panel.append(props.content);
-        overlay.append(panel);
-        overlay.addEventListener("click", (event) => { if (event.target === overlay) props.onCancel(); });
-        document.body.append(overlay);
-        return { update() {}, dispose() { overlay.remove(); } };
-      },
-    },
-    ui: {
-      registerPage(page) { pages.set(page.id, page); return () => {}; },
-      registerNavigation() { return () => {}; },
-    },
-  };
-  plugin.activate(host);
-  const props = {};
-  if (params.get("tab")) props.tab = params.get("tab");
-  if (params.get("app")) props.app = params.get("app");
-  pages.get("composio").mount(document.getElementById("app"), { host, signal: controller.signal, props, presented: true, mountDefault: () => () => {} });
-  window.__harness = { host };
-</script>
-</body>
-</html>
+<script type="module" src="/tests/harness/host.mjs"></script>
+</body></html>
