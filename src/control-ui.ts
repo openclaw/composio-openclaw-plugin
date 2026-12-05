@@ -1,6 +1,7 @@
 import { defineControlUiPlugin, type ControlUiHost, type ControlUiViewContext } from "openclaw/plugin-sdk/control-ui";
 import { append, button, card, el, emptyState, externalLink, icon, logo, pill, skeleton, spinner, type Tone } from "./ui/dom.js";
 import "./control-ui.css";
+import { mountAppConnection } from "./ui/app-connection.js";
 
 const PAGE_ID = "composio";
 /** The MCP server this plugin declares in openclaw.plugin.json. OpenClaw owns its sign-in. */
@@ -185,11 +186,13 @@ export function mountPage(container: HTMLElement, context: ControlUiViewContext)
 export default defineControlUiPlugin({
   id: "composio",
   activate(host) {
+    const removeCard = host.ui.registerInlineView({ id: "app-connection", version: 1, mount: mountAppConnection });
     const removePage = host.ui.registerPage({ id: PAGE_ID, label: "Composio", mount: mountPage });
     const removeNavigation = host.ui.registerNavigation({ id: PAGE_ID, label: "Composio", page: { id: PAGE_ID } });
     return () => {
       removeNavigation();
       removePage();
+      removeCard();
     };
   },
 });

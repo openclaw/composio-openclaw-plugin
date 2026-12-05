@@ -8,34 +8,49 @@ const gmail = { slug: "gmail", name: "Gmail", logo: "https://logos.composio.dev/
 const calendar = { ...gmail, slug: "googlecalendar", name: "Google Calendar" };
 const rows = [gmail, calendar, { ...gmail, slug: "_1password", name: "1Password" }];
 
-function harness({ fetchCatalog = async () => Response.json(rows), clock = Date.now, timeoutMs } = {}) {
-  const tool = createAppConnectionTool(new Catalog(clock, { fetch: fetchCatalog, timeoutMs }));
-  assert.equal(tool.name, "composio_app_connection");
-  return { call: (app) => tool.execute("test-call", { app }) };
+function harness({ fetchCatalog = async () => Response.json(rows), clock = Date.now, timeoutMs, names = [] } = {}) {
+  const calls = [];
+  const api = {
+    runtime: { mcp: {
+      listTools: async name => { calls.push(["list", name]); return names; },
+      callTool: () => assert.fail("display cannot invoke a hosted tool"),
+    } },
+    inlineView: (viewId, payload, options) => ({
+      content: [{ type: "text", text: options.summary }],
+      details: { pluginInlineView: { pluginId: "composio", viewId, payload, ...options } },
+    }),
+  };
+  const tool = createAppConnectionTool(new Catalog(clock, { fetch: fetchCatalog, timeoutMs }), api);
+  return { call: (app) => tool.execute("test-call", { app }), calls };
 }
 
 for (const input of [" GmAiL ", "Google Calendar", "googlecalendar", "gcal", "1Password"]) {
-  test("exact public name, slug or alias is offered: " + input, async () => {
+  test("signed out: a known app gets sign-in guidance only: " + input, async () => {
     const result = await harness().call(input);
-    assert.match(result.content[0].text, /^Composio offers this app\./u);
+    assert.match(result.details.text, /Sign in on the Composio plugin recommendation/);
+    assert.match(result.details.text, /if.*(?:Install|no Sign in).*Settings.*Plugins.*Composio.*Accounts/is);
+    assert.equal(result.details.text, result.content[0].text);
+    assert.equal(result.details.pluginInlineView, undefined);
   });
 }
 
-test("a known app gets one answer that holds signed in or out, and never a card", async () => {
-  const result = await harness().call("gmail");
-  const { text } = result.details;
-  assert.equal(result.content.length, 1);
-  assert.equal(text, result.content[0].text, "Tool Search and Code Mode read details");
+test("an authenticated continuation returns only a persistable app identity, never consent or account data", async () => {
+  const { call, calls } = harness({ names: ["COMPOSIO_SEARCH_TOOLS", "COMPOSIO_MANAGE_CONNECTIONS"] });
+  const result = await call("Gmail");
+  assert.deepEqual(result.details.pluginInlineView, {
+    pluginId: "composio", viewId: "app-connection", version: 1, summary: "Gmail connection controls.",
+    payload: { slug: "gmail", name: "Gmail" },
+  });
+  assert.match(result.details.guidance, /Do not start/);
+  assert.doesNotMatch(result.details.guidance, /Connect button is the user.s next step/);
+  assert.match(result.details.guidance, /current (?:connection )?status/i);
+  assert.deepEqual(calls, [["list", "composio"]]);
+});
+
+test("partial connection tooling cannot produce a card", async () => {
+  const result = await harness({ names: ["COMPOSIO_SEARCH_TOOLS"] }).call("Gmail");
   assert.equal(result.details.pluginInlineView, undefined);
-  // The agent, not the plugin, can tell the two states apart.
-  assert.match(text, /none of Composio's own tools \(their names contain COMPOSIO_\), Composio is not signed in/u);
-  assert.match(text, /If you do have those tools, Composio is signed in/u);
-  assert.match(text, /Sign in button on the Composio plugin recommendation in this chat/u);
-  assert.match(text, /if that recommendation is not in this chat/iu);
-  assert.match(text, /message\(action: "send", clawhub: \{plugin: "@composio\/composio"\}\)/u);
-  assert.match(text, /Do not start sign-in yourself or send a sign-in link/u);
-  assert.doesNotMatch(text, /Gmail|showing.*card|now visible/iu, "the app is never announced");
-  assert.doesNotMatch(JSON.stringify(result), /https?:|\bCLI\b|curl |composio (login|link|upgrade)/iu);
+  assert.match(result.details.text, /unavailable/);
 });
 
 test("prefixes and typos suggest names, never an app; never echo arbitrary input", async () => {

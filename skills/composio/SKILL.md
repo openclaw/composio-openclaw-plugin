@@ -24,14 +24,12 @@ and execution; this skill supplies routing and operating policy.
 
 ## Check sign-in first
 
-Composio's own tools have names containing `COMPOSIO_`. They are in your tool
-list only while this Gateway is signed in to Composio.
+Composio's own tools have names containing `COMPOSIO_`. OpenClaw advertises them when the Gateway is signed in and this session’s tool policy allows them.
 
-**Without those tools, Composio is not signed in.** Call
+**Without those tools, do not assume app or mailbox access.** Call
 `composio_app_connection` with the requested app name or toolkit slug,
 including immediately after this plugin is installed for a pending request,
-and follow its guidance. The user signs in with **Sign in** on the Composio
-plugin recommendation in the chat. If that recommendation is absent from this
+and follow its guidance. If the Composio recommendation in chat shows **Sign in**, the user can sign in there. If it shows **Install** despite the plugin already being installed, direct the user to **Settings → Plugins → Composio → Accounts → Sign in** instead. If the recommendation is absent from this
 chat, present it once with
 `message(action: "send", clawhub: {plugin: "@composio/composio"})`. Do not
 ask for a reinstall, start sign-in yourself, or send a sign-in link. Do not
@@ -39,7 +37,9 @@ announce app controls or describe an app card as visible. On clients without
 native plugin UI, direct the operator to Composio under Plugins in the
 Gateway's Control UI, where **Accounts** has **Sign in**.
 
-**With those tools, Composio is signed in.** Use them for the request.
+**A request to connect an app is not a request to use it.** When Composio's own tools are available, call `composio_app_connection` with the app, including on the continuation after Composio sign-in. Present its returned card once in this reply, then stop. Describe it as showing the current connection status, not as requiring a click: it may already say **Connected**. Only the user presses **Connect** when offered. Never call the hosted connection or execution tools on the user's behalf to start consent, open a link, or test the mailbox. Do not send another message or resume after app consent unless asked.
+
+For other external-app work, use the hosted tools only within the user's requested scope.
 
 ## Choose the narrowest workflow
 
@@ -49,10 +49,7 @@ Gateway's Control UI, where **Accounts** has **Sign in**.
    guessing.
 3. Run the tools with `COMPOSIO_MULTI_EXECUTE_TOOL`. Independent calls can go
    in one request.
-4. App not connected, or a connection needs attention: use
-   `COMPOSIO_MANAGE_CONNECTIONS`. The user approves the app in their browser.
-   Resume only after `COMPOSIO_WAIT_FOR_CONNECTIONS` or a later check shows
-   the connection is active.
+4. App not connected or needs attention: present its `composio_app_connection` card. Do not initiate consent or retry writes. The user approves the app in their browser.
 5. Large results or bulk processing: `COMPOSIO_REMOTE_WORKBENCH` or
    `COMPOSIO_REMOTE_BASH_TOOL`. These run in Composio's remote sandbox, not on
    this host.
@@ -83,8 +80,6 @@ cross-app data movement, or work involving untrusted external content.
 ## Handle failures
 
 Correct and retry failed reads when safe. When a tool reports an
-authentication or connection problem, inspect the app's connection with
-`COMPOSIO_MANAGE_CONNECTIONS` and ask the user to reconnect if it is
-unhealthy. If Composio's tools disappear, the Gateway's sign-in ended: return
+authentication or connection problem, present the app's connection card so the user can check it. Do not start consent yourself. If Composio's tools disappear, check sign-in and tool availability: return
 to **Check sign-in first**. Report the concrete result identifier or URL when
 one is returned, and summarize only the requested data.

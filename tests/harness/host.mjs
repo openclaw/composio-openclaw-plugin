@@ -25,7 +25,7 @@ const manifest = await (await fetch("/openclaw.plugin.json")).json();
 for (const sheet of manifest.controlUi.styles) await style("/" + sheet);
 const plugin = (await import("/" + manifest.controlUi.entry)).default;
 const gateway = fixtures(params.get("scenario") ?? "signedout");
-const pages = new Map();
+const pages = new Map(), views = new Map();
 const lifetime = new AbortController();
 const subscriptions = new Set();
 const notify = () => { for (const callback of subscriptions) callback(); };
@@ -50,6 +50,10 @@ const host = {
   subscribe(callback) { subscriptions.add(callback); return () => subscriptions.delete(callback); },
   navigation: { openPage() {}, pageHref: () => "#" },
   ui: {
+    registerInlineView(view) {
+      views.set(view.id, view);
+      return () => views.delete(view.id);
+    },
     registerPage(view) {
       pages.set(view.id, view);
       return () => pages.delete(view.id);
@@ -59,10 +63,19 @@ const host = {
   },
 };
 plugin.activate(host);
-const page = pages.get("composio").mount(document.getElementById("app"), {
-  host, signal: lifetime.signal, props: {}, presented: true,
-});
+const container = document.getElementById("app");
+let page, inline;
+const props = { sessionKey: "agent:main:fixture", toolCallId: "tool_call:fixture:1", toolName: "composio_app_connection", payload: { slug: "gmail", name: "Gmail" } };
+const context = { host, signal: lifetime.signal, presented: true, props };
+function mountCard(override = {}) {
+  inline?.dispose();
+  inline = views.get("app-connection").mount(container, { ...context, props: { ...props, ...override } });
+}
+if (params.has("card")) mountCard();
+else page = pages.get("composio").mount(container, { ...context, props: {} });
 window.__harness = {
+  mountCard,
+  disposeCard() { inline.dispose(); },
   host,
   gateway,
   page,

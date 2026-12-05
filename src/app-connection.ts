@@ -1,10 +1,12 @@
+import type { OpenClawPluginApi } from "openclaw/plugin-sdk/core";
+import { available, ownedMcp } from "./hosted-mcp.js";
 import { Type } from "typebox";
 import type { Catalog } from "./catalog.js";
 
 const DESCRIPTION = [
   "Check that Composio offers the requested app, by name or toolkit slug, and report how to proceed.",
   "Call it right after the Composio plugin is installed to continue the user's app request.",
-  "It never starts authentication or connects an account. Follow its guidance; do not announce an app card.",
+  "It never starts authentication or connects an account. Follow its guidance; do not announce a card until one is returned.",
 ].join(" ");
 const AppInput = Type.Object({
   app: Type.String({ minLength: 1, maxLength: 80, description: "App name or Composio toolkit slug, such as Gmail or googlecalendar." }),
@@ -15,24 +17,19 @@ export const appConnectionTool = {
   name: "composio_app_connection", label: "Check app connection", description: DESCRIPTION, parameters: AppInput,
 };
 
-// OpenClaw owns the Composio sign-in and exposes no account state to plugin code, so one
-// result has to be true in both states. The agent can tell them apart: Composio's own
-// tools are in its tool list only while the Gateway is signed in.
-const GUIDANCE = [
-  "Composio offers this app.",
-  "If you have none of Composio's own tools (their names contain COMPOSIO_), Composio is not signed in on this Gateway:",
-  "the user signs in with the Sign in button on the Composio plugin recommendation in this chat.",
-  'If that recommendation is not in this chat, present it with message(action: "send", clawhub: {plugin: "@composio/composio"}).',
-  "Do not start sign-in yourself or send a sign-in link, do not duplicate an existing recommendation, and do not announce an app card or claim one is visible.",
-  "Say that the app can be connected once Composio is signed in.",
-  "If you do have those tools, Composio is signed in: use them to connect or use the app.",
+const SIGN_IN = [
+  "No Composio tools are available. Use Sign in on the Composio plugin recommendation only if that button is shown.",
+  "If the recommendation shows Install or has no Sign in button, do not reinstall. Use Settings → Plugins → Composio → Accounts → Sign in instead.",
+  'If that recommendation is absent, present it once with message(action: "send", clawhub: {plugin: "@composio/composio"}).',
+  "Do not start sign-in, send links or announce an app card.",
 ].join(" ");
+const SHOW = "Present the app card once. It shows the current connection status. Keep the reply true whether the app is connected already or connects later; do not claim a Connect button is visible. Do not start consent, ask for a link, or access the app. Stop here.";
 
 function textOnly(text: string) {
   return { content: [{ type: "text" as const, text }], details: { text } };
 }
 
-export function createAppConnectionTool(catalog: Pick<Catalog, "resolveApp">) {
+export function createAppConnectionTool(catalog: Pick<Catalog, "resolveApp">, api: OpenClawPluginApi) {
   return {
     ...appConnectionTool, resultContentSource: "network" as const,
     async execute(_toolCallId: string, { app }: { app: string }, signal?: AbortSignal) {
@@ -43,7 +40,13 @@ export function createAppConnectionTool(catalog: Pick<Catalog, "resolveApp">) {
       if (!match) return textOnly("The Composio app catalog is unavailable. Try again later.");
       if ("ambiguous" in match) return textOnly("Several Composio apps have that name. Choose a toolkit slug: " + match.ambiguous.join(", ") + ".");
       if ("suggestions" in match) return textOnly("Composio has no app by that name." + (match.suggestions.length ? " Close names: " + match.suggestions.join(", ") + "." : ""));
-      return textOnly(GUIDANCE);
+      const state = await available(ownedMcp(api), signal);
+      signal?.throwIfAborted();
+      if (state === "no-tools") return textOnly(SIGN_IN);
+      if (state !== "ready") return textOnly("Composio's connection tools are unavailable. Check the plugin's sign-in under Accounts. No app card was created. Do not start consent.");
+      const { slug, name } = match.app;
+      const view = api.inlineView("app-connection", { slug, name }, { version: 1, summary: name + " connection controls." });
+      return { content: [...view.content, { type: "text" as const, text: SHOW }], details: { ...view.details, guidance: SHOW } };
     },
   };
 }

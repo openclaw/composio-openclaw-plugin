@@ -16,9 +16,9 @@
     "additionalProperties": false
   },
   "controlUi": {
-    "entry": "dist/control-ui/795a04a169e330ca2d399de4ca4fdea71b91a94fe252c2c6df85e3551480e340/index.js",
+    "entry": "dist/control-ui/237db0a8f02c15817ac1ed6240ba46c7b44d2f916c592805ae8db419737bd3a7/index.js",
     "styles": [
-      "dist/control-ui/795a04a169e330ca2d399de4ca4fdea71b91a94fe252c2c6df85e3551480e340/index.css"
+      "dist/control-ui/237db0a8f02c15817ac1ed6240ba46c7b44d2f916c592805ae8db419737bd3a7/index.css"
     ]
   },
   "mcpServers": {

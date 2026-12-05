@@ -1,20 +1,33 @@
-// A stand-in for the Gateway's `plugins.inspect`. Nothing here is real account state, and this
-// per-browser-session stand-in never starts a process or makes a network request.
+// Offline stand-ins for plugin inspection and per-card RPC. No process, remote endpoint or account.
 export function fixtures(initial) {
   const state = {
     connected: true,
     admin: initial !== "viewer",
     failed: initial === "unavailable",
     signedIn: initial === "signedin",
+    card: "connect",
+    // No navigable remote URL in a manually opened offline harness. The browser test supplies
+    // its fake link only after installing an intercept that fulfills it without network access.
+    url: null,
   };
   const calls = [];
+  let unblock;
   return {
     state,
     calls,
+    release() { unblock?.(); },
     async request(method, params) {
       calls.push({ method, params: structuredClone(params ?? {}) });
-      if (method !== "plugins.inspect" || state.failed) throw new Error("Fixture request failed");
-      return { mcpAuth: [{ serverName: "composio", state: state.signedIn ? "authorized" : "unauthorized" }] };
+      if (!state.failed && method === "plugins.inspect") {
+        return { mcpAuth: [{ serverName: "composio", state: state.signedIn ? "authorized" : "unauthorized" }] };
+      }
+      if (method.startsWith("composio.link.") && !state.failed && state.admin && params.sessionKey === "agent:main:fixture" && params.toolkit === "gmail") {
+        const actionId = method.slice("composio.".length);
+        if (state.delay === actionId) await new Promise(resolve => { unblock = resolve; });
+        if (actionId === "link.status") return { ok: true, result: { state: state.signedIn ? state.card : "signed-out" } };
+        if (actionId === "link.start" && state.signedIn) return { ok: true, result: { url: state.url } };
+      }
+      throw new Error("Fixture request failed");
     },
   };
 }
