@@ -1,56 +1,67 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import plugin from "../dist/index.js";
-import { COMPOSIO_CONTEXT } from "../dist/context.js";
+import { getToolPluginMetadata } from "openclaw/plugin-sdk/tool-plugin";
 
-function fakeApi() {
-  const hooks = [];
-  const actions = [];
-  const tools = [];
-  return {
-    hooks,
-    actions,
-    tools,
-    api: {
-      id: "composio",
-      on: (name, handler, options) => hooks.push({ name, handler, options }),
-      registerService: () => {},
-      registerTool: (tool) => tools.push(tool),
-      registerCommand: () => {},
-      session: { controls: { registerSessionAction: (action) => actions.push(action) } },
-    },
-  };
+const read = async (file) => JSON.parse(await readFile(new URL("../" + file, import.meta.url)));
+
+function register() {
+  const calls = { hooks: [], tools: [], other: [] };
+  const record = (name) => (...args) => { calls.other.push(name); return args; };
+  plugin.register({
+    id: "composio",
+    pluginConfig: {},
+    on: (name) => calls.hooks.push(name),
+    registerTool: (tool, options) => calls.tools.push({ tool, options }),
+    registerService: record("service"),
+    registerCommand: record("command"),
+    session: { controls: { registerSessionAction: record("session action"), registerControlUiDescriptor: record("inline view") } },
+  });
+  return calls;
 }
 
-test("registers the prompt hook and session actions without agent tools", () => {
-  const { api, hooks, actions, tools } = fakeApi();
-  plugin.register(api);
-  assert.equal(hooks.length, 1);
-  assert.equal(hooks[0].name, "before_prompt_build");
-  assert.deepEqual(hooks[0].options, { requiresToolAuthority: true });
-  assert.deepEqual(tools, []);
-  assert.deepEqual(actions.map((action) => action.id).sort(), [
-    "app.details",
-    "catalog.list",
-    "cli.install",
-    "connection.remove",
-    "connections.list",
-    "link.start",
-    "login.poll",
-    "login.start",
-    "logout",
-    "status",
-  ]);
+test("registers one default tool and nothing else: no hooks, session actions, services or inline views", async () => {
+  const { hooks, tools, other } = register();
+  assert.deepEqual(hooks, []);
+  assert.deepEqual(other, []);
+  assert.equal(tools.length, 1);
+  assert.notEqual(tools[0].options?.optional, true);
+  const manifest = await read("openclaw.plugin.json");
+  assert.deepEqual(manifest.contracts.tools, ["composio_app_connection"]);
+  assert.deepEqual(getToolPluginMetadata(plugin).tools.map((tool) => tool.name), manifest.contracts.tools);
 });
 
-test("adds routing context only when exec is allowed", () => {
-  const { api, hooks } = fakeApi();
-  plugin.register(api);
-  const hook = hooks[0].handler;
-  let asserted = 0;
-  const allowed = { toolAuthority: { allows: (tool) => tool === "exec", assertActive: () => (asserted += 1) } };
-  assert.deepEqual(hook({}, allowed), { prependContext: COMPOSIO_CONTEXT });
-  assert.equal(asserted, 1);
-  assert.equal(hook({}, { toolAuthority: { allows: () => false, assertActive: () => {} } }), undefined);
-  assert.equal(hook({}, {}), undefined);
+test("the published tool describes its own action without directing catalog discovery", () => {
+  const [{ description }] = getToolPluginMetadata(plugin).tools;
+  assert.doesNotMatch(description, /ClawHub|official plugin|message tool/i);
+  assert.match(description, /right after the Composio plugin is installed/i);
+  assert.match(description, /never starts authentication/i);
+  assert.match(description, /do not announce/i);
+});
+
+test("the manifest declares Composio's MCP server with OAuth and nothing that carries a credential", async () => {
+  const manifest = await read("openclaw.plugin.json");
+  assert.deepEqual(manifest.mcpServers, {
+    composio: { url: "https://connect.composio.dev/mcp", transport: "streamable-http", auth: "oauth" },
+  });
+});
+
+test("package, manifest and bundled skill carry the same version", async () => {
+  const { version } = await read("package.json");
+  assert.equal((await read("openclaw.plugin.json")).version, version);
+  const skill = await readFile(new URL("../skills/composio/SKILL.md", import.meta.url), "utf8");
+  assert.match(skill, new RegExp('^  version: "' + version.replaceAll(".", "\\.") + '"$', "mu"));
+});
+
+test("nothing shipped mentions or drives the Composio CLI", async () => {
+  const manifest = await read("openclaw.plugin.json");
+  const shipped = [
+    "README.md", "package.json", "openclaw.plugin.json", "skills/composio/SKILL.md",
+    "skills/composio/references/safety.md", "dist/index.js", manifest.controlUi.entry,
+  ];
+  for (const file of shipped) {
+    const text = await readFile(new URL("../" + file, import.meta.url), "utf8");
+    assert.doesNotMatch(text, /\bCLI\b|composio\.dev\/install|composio (login|whoami|upgrade|link|execute)\b|child_process/u, file);
+  }
 });

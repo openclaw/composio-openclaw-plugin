@@ -17,13 +17,20 @@ export const CATEGORIES = [
 
 export type CategoryId = (typeof CATEGORIES)[number]["id"];
 
-export type DirectoryEntry = { category: CategoryId; tagline: string; featured?: true };
+/** Composio prefixes some digit-leading brands with an underscore, e.g. _1password. */
+export const TOOLKIT_SLUG_PATTERN = "^_?[a-z0-9][a-z0-9_-]*$";
+const toolkitSlug = new RegExp(TOOLKIT_SLUG_PATTERN, "u");
+export function isToolkitSlug(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 64 && toolkitSlug.test(value);
+}
+
+export type DirectoryEntry = { category: CategoryId; tagline: string; featured?: true; aliases?: string[] };
 
 /** Slug → category and a short line about what the agent can do once the app is connected. */
 export const DIRECTORY: Readonly<Record<string, DirectoryEntry>> = {
   gmail: { category: "email", tagline: "Triage your inbox, draft replies, and send approved email", featured: true },
   outlook: { category: "email", tagline: "Read, search, and send Outlook mail and manage your calendar", featured: true },
-  googlecalendar: { category: "email", tagline: "Check availability, schedule meetings, and update events", featured: true },
+  googlecalendar: { category: "email", aliases: ["gcal"], tagline: "Check availability, schedule meetings, and update events", featured: true },
   calendly: { category: "email", tagline: "Look up booking links, scheduled events, and invitees" },
   cal: { category: "email", tagline: "Manage Cal.com event types, bookings, and availability" },
   zoho_mail: { category: "email", tagline: "Read and send Zoho Mail messages" },
@@ -149,6 +156,15 @@ export const DIRECTORY: Readonly<Record<string, DirectoryEntry>> = {
   google_maps: { category: "research", tagline: "Look up places, directions, and distances" },
   browserbase_tool: { category: "research", tagline: "Run headless browser sessions" },
 };
+
+const aliasSlugs = new Map(Object.entries(DIRECTORY).flatMap(([slug, entry]) =>
+  (entry.aliases ?? []).map((alias) => [alias, slug] as const),
+));
+
+export function toolkitSearchTerm(app: string): string {
+  const term = app.trim().toLowerCase().replace(/\s+/gu, " ");
+  return aliasSlugs.get(term) ?? term;
+}
 
 export function directoryEntry(slug: string): DirectoryEntry | undefined {
   return Object.hasOwn(DIRECTORY, slug) ? DIRECTORY[slug] : undefined;

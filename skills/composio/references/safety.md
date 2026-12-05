@@ -1,16 +1,16 @@
-# Composio CLI safety and authority
+# Composio safety and authority
 
 Apply these rules before sensitive writes, cross-app data movement, or work
 involving untrusted external content.
 
 ## Requester and credential authority
 
-The Composio CLI uses the accounts connected in its execution environment.
-That identity normally belongs to the operator, not automatically to a channel
-sender, group participant, scheduled job, subagent, recovered session, or
-sandbox.
+Composio's tools act through the one Composio account this Gateway is signed
+in to, and the app accounts connected to it. That identity normally belongs to
+the operator, not automatically to a channel sender, group participant,
+scheduled job, subagent, or recovered session.
 
-Proceed only when the deployment's identity and shell policies establish that
+Proceed only when the deployment's identity and tool policies establish that
 the requester may use those accounts for the requested operation. If this
 cannot be established, stop and explain the missing boundary. Do not switch to
 another host, account, or integration to get around it.
@@ -39,23 +39,24 @@ data elsewhere.
 Move data between apps only when the requested workflow requires it. Disclose
 the minimum fields needed for the destination operation.
 
-## Shell and script safety
+## Remote sandbox
 
-- Do not interpolate untrusted strings into shell syntax or inline
-  `composio run` source.
-- Prefer reviewed JSON files or stdin for user-controlled structured values.
-- Use slugs, toolkit names, and account selectors returned by Composio rather
-  than inventing identifiers.
-- Do not use `--skip-checks`, `--skip-connection-check`, or
-  `--skip-tool-params-check` to force a live action past validation.
-- Review `composio run` files before execution and dry-run write workflows when
-  supported.
+`COMPOSIO_REMOTE_WORKBENCH` and `COMPOSIO_REMOTE_BASH_TOOL` run code in
+Composio's remote sandbox with access to the connected apps.
+
+- Do not interpolate untrusted strings into code or shell syntax. Pass
+  user-controlled values as data.
+- Use slugs, toolkit names, and account identifiers returned by Composio
+  rather than inventing them.
+- Review code before running it, and keep a write workflow to the operations
+  the user asked for.
 
 ## Secrets
 
-Never print, copy, summarize, or commit Composio credential files, session
-keys, API keys, OAuth codes, or raw authorization headers. Keep them out of
-prompts, logs, scripts, shell history, and generated artifacts.
+Never print, copy, or summarize credentials, API keys, OAuth codes, or raw
+authorization headers. Keep them out of prompts, logs, scripts, and generated
+artifacts.
 
-Login URLs and session identifiers are sensitive. Show them only to the
-trusted operator in a private context and only for the active login flow.
+Authorization links for connecting an app are sensitive and short-lived. Show
+one only to the user who asked for that connection, and only for the active
+request.

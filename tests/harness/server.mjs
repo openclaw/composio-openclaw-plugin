@@ -1,77 +1,81 @@
-// Visual QA harness: serves the built page with a fake Control UI host.
-// Read-only operations use the real Composio CLI; account-changing operations are simulated.
-import { readFile } from "node:fs/promises";
+// Offline harness: only fixture data and the local plugin's built bundle are served.
+import { readFile, readdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ComposioCli } from "../../dist/cli.js";
-import { createHandlers } from "../../dist/index.js";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const port = Number(process.env.PORT ?? 4317);
-const admin = { source: "session-action", action: { client: { scopes: ["operator.read", "operator.write", "operator.admin"] } } };
-const cli = new ComposioCli();
-const real = createHandlers(cli);
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const files = /^\/(?:openclaw\.plugin\.json|(?:dist\/control-ui|assets|tests\/harness)\/[\w./-]+)$/;
+const types = {
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".html": "text/html",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+};
 
-const FIXTURE_CONNECTIONS = [
-  { id: "ca_gmail1", toolkit: "gmail", status: "ACTIVE", wordId: "gmail_almida-filar" },
-  { id: "ca_gcal1", toolkit: "googlecalendar", status: "ACTIVE", wordId: "googlecalendar_bright-oak" },
-  { id: "ca_gh1", toolkit: "github", status: "ACTIVE", alias: "work", wordId: "github_quiet-river" },
-  { id: "ca_slack1", toolkit: "slack", status: "EXPIRED", wordId: "slack_toxic-paik" },
-  { id: "ca_notion1", toolkit: "notion", status: "INITIALIZING", wordId: "notion_soft-hill" },
-];
-
-function scenarioStatus(scenario) {
-  const base = { installed: true, version: "0.6.4", minimumVersion: "0.6.4", supported: true, canManage: true, signedIn: true, account: { email: "josh@example.com", organization: "acme_workspace" } };
-  switch (scenario) {
-    case "missing": return { installed: false, minimumVersion: "0.6.4", supported: false, canManage: true };
-    case "outdated": return { installed: true, version: "0.4.0", minimumVersion: "0.6.4", supported: false, canManage: true };
-    case "signedout": return { ...base, signedIn: false, account: undefined };
-    case "viewer": return { installed: true, version: "0.6.4", minimumVersion: "0.6.4", supported: true, canManage: false };
-    default: return base;
-  }
-}
-
-async function handle(scenario, actionId, payload) {
-  await sleep(scenario === "slow" ? 1500 : 250);
-  const connections = scenario === "empty" ? [] : FIXTURE_CONNECTIONS;
-  switch (actionId) {
-    case "status": return JSON.parse(JSON.stringify(scenarioStatus(scenario)));
-    case "connections.list": return { connections };
-    case "catalog.list": return await real["catalog.list"](payload, admin);
-    case "app.details": return await real["app.details"](payload, admin);
-    case "login.start": return { url: "https://dashboard.composio.dev/?cliKey=harness" };
-    case "login.poll": await sleep(4000); return { signedIn: false };
-    case "link.start": return { connectionId: "ca_new", url: "https://connect.composio.dev/link/lk_harness", toolkit: payload.toolkit };
-    case "cli.install": await sleep(3000); return { version: "0.6.4" };
-    case "logout": case "connection.remove": return { ok: true };
-    default: throw new Error("Unknown action " + actionId);
-  }
-}
-
-createServer(async (request, response) => {
-  const url = new URL(request.url ?? "/", "http://localhost");
-  try {
-    if (request.method === "POST" && url.pathname === "/rpc") {
-      let body = "";
-      for await (const chunk of request) body += chunk;
-      const { actionId, payload, scenario } = JSON.parse(body);
-      try {
-        const result = await handle(scenario, actionId, payload);
-        response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ ok: true, result }));
-      } catch (error) {
-        response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ ok: false, error: String(error?.message ?? error) }));
-      }
-      return;
+export async function createHarnessServer(
+  styles = process.env.OPENCLAW_CONTROL_UI_STYLES,
+  assets = process.env.OPENCLAW_CONTROL_UI_ASSETS,
+) {
+  // Serve only the actual host rules used by this fixture (including components.css imports).
+  // The older prebuilt chunk still hard-codes a 15px card radius; current source uses --composer-radius.
+  const references = new Map();
+  if (styles)
+    for (const file of [
+      "styles/base.css",
+      "styles/layout.mobile.css",
+      "styles/components.css",
+      "components/solid/connect-command.css",
+      "components/solid/icon-button.css",
+    ]) {
+      references.set("/reference/" + file, path.resolve(styles, "..", file));
     }
-    const file = url.pathname === "/" ? "tests/harness/index.html" : url.pathname.slice(1);
-    const resolved = path.resolve(root, file);
-    if (!resolved.startsWith(root)) throw new Error("outside root");
-    const type = resolved.endsWith(".js") || resolved.endsWith(".mjs") ? "text/javascript" : resolved.endsWith(".css") ? "text/css" : "text/html";
-    const data = await readFile(resolved);
-    response.writeHead(200, { "content-type": type }).end(data);
-  } catch {
-    response.writeHead(404).end("not found");
+  if (!styles && assets) {
+    const names = await readdir(assets);
+    for (const stem of ["control-ui-connection"]) {
+      const file = names.find((n) => n.startsWith(stem + "-") && n.endsWith(".css"));
+      if (!file) throw Error("Missing built host stylesheet: " + stem);
+      references.set("/reference/" + stem + ".css", path.join(assets, file));
+    }
   }
-}).listen(port, "127.0.0.1", () => console.log("harness on http://127.0.0.1:" + port));
+  // A run proves one bundle. Rebuilding the plugin concurrently must not mix a new manifest
+  // with an old page or make a mid-test reload miss a just-cleaned dist file.
+  // An extracted npm pack artifact can be exercised directly, without installing it.
+  const pluginRoot = process.env.PLUGIN_PACKAGE_ROOT ?? root;
+  const manifest = await readFile(path.join(pluginRoot, "openclaw.plugin.json"));
+  const { controlUi } = JSON.parse(manifest);
+  const snapshot = new Map([["/openclaw.plugin.json", manifest]]);
+  for (const name of [controlUi.entry, ...controlUi.styles]) {
+    if (!name.startsWith("dist/control-ui/") || name.includes("..")) throw Error("Unexpected built asset path");
+    snapshot.set("/" + name, await readFile(path.join(pluginRoot, name)));
+  }
+  console.log("Harness bundle: " + JSON.parse(manifest).version + " " + controlUi.entry);
+  return createServer(async (request, response) => {
+    try {
+      const { pathname } = new URL(request.url ?? "/", "http://localhost");
+      const name = pathname === "/" ? "/tests/harness/index.html" : pathname;
+      const file = references.get(name) ?? (files.test(name) ? path.resolve(root, "." + name) : undefined);
+      if (!file) return response.writeHead(404).end();
+      const data = snapshot.get(name) ?? (await readFile(file));
+      response
+        .writeHead(200, {
+          "content-type": types[path.extname(file)] ?? "application/octet-stream",
+          // Previews must never contact a real app or Composio service, even for images.
+          "content-security-policy":
+            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'",
+        })
+        .end(data);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const server = await createHarnessServer();
+  server.listen(Number(process.env.PORT ?? 4317), "127.0.0.1", () =>
+    console.log("harness on http://127.0.0.1:" + server.address().port),
+  );
+}
