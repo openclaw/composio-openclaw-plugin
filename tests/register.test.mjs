@@ -15,16 +15,17 @@ function register() {
     on: (name) => calls.hooks.push(name),
     registerTool: (tool, options) => calls.tools.push({ tool, options }),
     registerService: record("service"),
+    registerGatewayMethod: record("gateway method"),
     registerCommand: record("command"),
     session: { controls: { registerSessionAction: record("session action"), registerControlUiDescriptor: record("inline view") } },
   });
   return calls;
 }
 
-test("registers one default tool and nothing else: no hooks, session actions, services or inline views", async () => {
+test("registers one display tool, its inline descriptor, and no hooks or services", async () => {
   const { hooks, tools, other } = register();
   assert.deepEqual(hooks, []);
-  assert.deepEqual(other, []);
+  assert.deepEqual(other, ["inline view", "gateway method", "gateway method"]);
   assert.equal(tools.length, 1);
   assert.notEqual(tools[0].options?.optional, true);
   const manifest = await read("openclaw.plugin.json");

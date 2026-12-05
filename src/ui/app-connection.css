@@ -1,0 +1,168 @@
+.cmp-connection-frame {
+  container-type: inline-size;
+  display: grid;
+  gap: 8px;
+  width: 512px; /* Room for the listing and the longer authorization actions. */
+  max-width: 100%;
+  margin-block: 12px 20px;
+}
+.cmp-connection,
+.cmp-connection :where(*) { box-sizing: border-box; }
+:where(.cmp-connection) {
+  /* The host's .card wins; this fallback also works in a standalone preview. */
+  border-radius: var(--composer-radius, var(--radius-lg, 14px));
+  corner-shape: superellipse(1.5);
+}
+.cmp-connection {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 10px;
+  min-height: 63px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+.cmp-connection:hover { border-color: var(--border-strong, var(--border)); box-shadow: var(--shadow-sm); }
+@container (width < 384px) {
+  .cmp-connection { gap: var(--space-2, 8px); padding-inline: 10px; }
+}
+.cmp-connection .cmp-connection__listing {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.cmp-connection__chip { position: relative; display: grid; flex: 0 0 32px; height: 32px; }
+.cmp-connection__chip .cmp-logo {
+  background: var(--brand-logo-chip-bg, white);
+  border-radius: 9px;
+  box-shadow: none;
+}
+.cmp-connection__chip .cmp-logo__monogram {
+  background: none;
+  color: color-mix(in srgb, var(--muted), black 35%);
+}
+.cmp-connection__chip .cmp-logo__image {
+  inset: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm, 5px);
+}
+.cmp-connection__chip .cmp-connection__brand {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--brand-logo-chip-bg, white);
+  border-radius: 4px;
+}
+.cmp-connection__calendar { width: 32px; height: 32px; border-radius: 9px; }
+.cmp-connection__calendar { display: grid; place-items: center; background: var(--brand-logo-chip-bg, white); }
+.cmp-connection__app-mark { width: 20px; height: 20px; object-fit: contain; }
+.cmp-connection__identity { display: grid; min-width: 0; }
+.cmp-connection__name, .cmp-connection__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-connection__name { color: var(--text-strong, var(--text)); font-size: 15px; font-weight: 600; letter-spacing: -.02em; line-height: 22px; }
+.cmp-connection__sub { color: var(--muted); font-size: 13px; line-height: 18px; }
+.cmp-connection__sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cmp-connection__status .cmp-icon { color: var(--ok, #55b87c); }
+.cmp-connection__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-height: 18px;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: normal; /* Match the host listing button, not inherited chat text. */
+  line-height: 18px;
+}
+.cmp-connection__status svg { flex: none; }
+.cmp-connection__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: var(--space-2, 8px);
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+.cmp-connection__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full, 999px);
+  corner-shape: superellipse(1.5);
+  color: inherit;
+  background: var(--btn-bg, var(--bg-elevated, var(--card)));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -.01em;
+  line-height: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cmp-connection__button--quiet { border-color: transparent; background: none; }
+:where(:root[data-theme-mode="light"]) .cmp-connection__button:not(.cmp-connection__button--primary:enabled) {
+  background: var(--bg);
+  border-color: var(--input, var(--border));
+}
+.cmp-connection__button:hover:not(:disabled) {
+  border-color: var(--border-strong, var(--border));
+  background: var(--btn-bg-hover, var(--bg-hover));
+}
+.cmp-connection__button--primary:not(:disabled) {
+  border-color: transparent;
+  background: var(--primary, var(--accent));
+  color: var(--primary-foreground, var(--accent-foreground));
+  box-shadow: 0 1px 3px var(--accent-subtle);
+}
+.cmp-connection__button--primary:hover:not(:disabled) { background: var(--primary-hover, var(--accent)); box-shadow: 0 2px 12px var(--accent-glow); }
+.cmp-connection__button--primary:active:not(:disabled) { background: var(--primary-active, var(--accent)); }
+.cmp-connection__button:disabled { opacity: .5; cursor: not-allowed; }
+.cmp-connection :is(a, button):focus-visible { outline: 2px solid var(--ring, var(--accent)); outline-offset: 2px; }
+.cmp-connection__spinner {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  animation: cmp-connection-spin .7s linear infinite;
+}
+.cmp-connection__spinner::before {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+  mask: var(--spinner-mask,
+    radial-gradient(farthest-side, transparent calc(100% - 2px), black 0) intersect
+    conic-gradient(transparent 18%, black 18%));
+}
+@keyframes cmp-connection-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cmp-connection__spinner { animation: none; } }
+.cmp-connection__error { flex-basis: 100%; color: var(--danger, var(--muted)); font-size: 13px; }
+.cmp-connection__error:empty { display: none; }
+
+@container (width < 351px) {
+  .cmp-connection { gap: 7px; padding-inline: 8px; }
+  .cmp-connection__button { padding-inline: 8px; }
+  .cmp-connection__actions { gap: 5px; }
+}
+@container (width < 385px) {
+  .cmp-connection[aria-busy="true"]:has(.cmp-connection__actions > :nth-child(2)) { flex-wrap: wrap; }
+  .cmp-connection[aria-busy="true"]:has(.cmp-connection__actions > :nth-child(2)) .cmp-connection__listing { flex-basis: 100%; }
+}
+@container (width < 285px) {
+  .cmp-connection:has(.cmp-connection__status > .cmp-icon) { flex-wrap: wrap; }
+  .cmp-connection:has(.cmp-connection__status > .cmp-icon) .cmp-connection__listing { flex-basis: 100%; }
+  .cmp-connection:has(.cmp-connection__status > .cmp-icon) .cmp-connection__actions { margin-left: auto; }
+}

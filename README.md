@@ -67,11 +67,7 @@ A Gateway administrator signs in from either place:
 - **On the plugin's page:** open Composio under Plugins and select **Sign in**
   under **Accounts**. **Sign out** is in the same place.
 
-Composio is one account for the whole Gateway. Once it is signed in, agents get
-Composio's tools: `COMPOSIO_SEARCH_TOOLS`, `COMPOSIO_GET_TOOL_SCHEMAS`,
-`COMPOSIO_MULTI_EXECUTE_TOOL`, `COMPOSIO_MANAGE_CONNECTIONS`,
-`COMPOSIO_WAIT_FOR_CONNECTIONS`, `COMPOSIO_REMOTE_WORKBENCH`, and
-`COMPOSIO_REMOTE_BASH_TOOL`. Uninstalling the plugin removes the saved sign-in.
+Composio is one account for the whole Gateway. Once signed in, agents may get tools for discovery, schemas, execution, and connection management. The server's live catalog is authoritative; tool availability also depends on host policy. Uninstalling the plugin removes the saved sign-in.
 
 Browser sign-in needs the Control UI served by this Gateway over HTTPS or a
 browser-trusted loopback address, because Composio redirects back to the
@@ -86,12 +82,15 @@ was just installed. The tool checks the name against Composio's public catalog,
 which needs no account, and resolves exact names, slugs, and reviewed aliases.
 It cannot install software, sign anyone in, link accounts, or run an app action.
 
-OpenClaw does not tell plugin code whether the Gateway is signed in, so the
-tool returns the same guidance in both states and the agent applies the half
-that matches its own tool list. Without Composio's tools, it points the user to
-**Sign in** on the Composio recommendation, and presents that recommendation if
-it is missing from the chat. With them, it connects or uses the app through
-Composio's tools. This version returns no app card.
+When the owning host reports no Composio tools, the tool returns text pointing to the original **Sign in** recommendation. It does not stage a hidden card. When the Gateway advertises Composio's search and connection tools, it returns a separate native app card in the current assistant message. History retains only the app's name and toolkit slug—not a sign-in URL or account data. On hosts without the plugin-owned MCP runtime bridge, no app card is offered.
+
+The card's **Connect** is separate from Composio sign-in. Opening chat history checks the requested toolkit's connection state; it does not initiate consent. A Gateway administrator's click rechecks the toolkit, then requests **one** new link. The plugin accepts only a provider-issued HTTPS Connect Link and opens it in a separate tab. While the attempt is pending, the same card checks for provider confirmation. Closing the tab, elapsed time, a different active account or a changed response format does not confirm the attempt. This flow does not read Gmail, schedule a continuation, or send a message. Non-admins cannot start or inspect a connection.
+
+### Hosted response compatibility
+
+The signed-in hosted catalog advertises `COMPOSIO_MANAGE_CONNECTIONS` with explicit per-toolkit `add` and read-only `list` actions. Omitted actions default to `add` and must not be used to check status. The card reads the requested toolkit's account list, not a ranked search result. When the add reply identifies the account (directly or by a single initiated row), only that account can confirm the pending connection. Neither the list nor the ID is sent to chat or the browser. The wait tool is not polled: its description requires the user's confirmation first.
+
+The hosted tools do **not** publish operation-specific output schemas. The adapter recognizes the exact successful JSON shapes documented by [Composio’s card example](https://docs.composio.dev/docs/authentication#render-connection-links-as-cards) and its [published meta-tool schemas](https://github.com/ComposioHQ/composio/blob/382eefd86356a90b2a40769817b501bf611c0aab/docs/public/data/meta-tools.json). Those examples describe Platform sessions, not a captured hosted Gmail response. For an unfamiliar hosted result, the card declines to show a link or mark the attempt connected. Comparing sanitized result shapes during a human-approved hosted run is still required.
 
 ## Composio page
 
@@ -134,7 +133,7 @@ The package is a native OpenClaw plugin with three parts:
 - An `mcpServers` declaration in `openclaw.plugin.json`. OpenClaw connects to
   the server, owns its OAuth sign-in, and applies its normal tool policy to the
   server's tools.
-- One read-only agent tool, `composio_app_connection`.
+- One display-only agent tool, `composio_app_connection`, and two admin-only Gateway methods for its card: `composio.link.status` and `composio.link.start`.
 - A bundled `composio` skill with routing, sign-in, execution, recovery, and
   safety guidance.
 
@@ -153,8 +152,7 @@ The skill follows a narrow workflow:
 1. Find tools for the task with `COMPOSIO_SEARCH_TOOLS`.
 2. Read the live schema with `COMPOSIO_GET_TOOL_SCHEMAS` when inputs are unclear.
 3. Run the tools with `COMPOSIO_MULTI_EXECUTE_TOOL`.
-4. Connect a missing app with `COMPOSIO_MANAGE_CONNECTIONS` and resume after
-   authorization.
+4. For a missing app or a connection request, show its app card and stop; let the user initiate authorization.
 5. Use Composio's remote sandbox for large results or bulk processing.
 
 Another integration is used only when the user asks for it or Composio cannot
@@ -221,7 +219,7 @@ declaration, and registration in an isolated, real OpenClaw loader. Run
 
 ### Working-fork package
 
-`0.2.0` identifies this local build. Keep `package.json`, the manifest, and
+This working fork is not for distribution. Keep `package.json`, the manifest, and
 the bundled skill metadata in sync. `npm pack` is for inspecting and testing
 the artifact locally; it does not publish it. The offline fixture proves page
 rendering, not a live Composio sign-in or app consent. Merging a change here
