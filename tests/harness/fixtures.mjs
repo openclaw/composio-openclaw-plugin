@@ -23,6 +23,12 @@ export function fixtures(initial) {
       }
       if (method.startsWith("composio.link.") && !state.failed && state.admin && params.sessionKey === "agent:main:fixture" && params.toolkit === "gmail") {
         const actionId = method.slice("composio.".length);
+        if (state.slowStart && actionId === "link.start") {
+          const limit = Date.now() + 12000;
+          while (navigator.userActivation.isActive && Date.now() < limit) await new Promise(resolve => setTimeout(resolve, 100));
+          if (navigator.userActivation.isActive) throw Error("Fixture activation did not expire");
+          console.info("Fixture activation expired");
+        }
         if (state.delay === actionId) await new Promise(resolve => { unblock = resolve; });
         if (actionId === "link.status") return { ok: true, result: { state: state.signedIn ? state.card : "signed-out" } };
         if (actionId === "link.start" && state.signedIn) return { ok: true, result: { url: state.url } };

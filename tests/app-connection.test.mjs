@@ -42,7 +42,8 @@ test("an authenticated continuation returns only a persistable app identity, nev
     payload: { slug: "gmail", name: "Gmail" },
   });
   assert.match(result.details.guidance, /Do not start/);
-  assert.doesNotMatch(result.details.guidance, /Connect button is the user.s next step/);
+  assert.match(result.details.guidance, /end this turn with exactly NO_REPLY/i);
+  assert.match(result.content.at(-1).text, /no text before or after the card/i);
   assert.match(result.details.guidance, /current (?:connection )?status/i);
   assert.deepEqual(calls, [["list", "composio"]]);
 });

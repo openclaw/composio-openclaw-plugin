@@ -23,7 +23,7 @@ const SIGN_IN = [
   'If that recommendation is absent, present it once with message(action: "send", clawhub: {plugin: "@composio/composio"}).',
   "Do not start sign-in, send links or announce an app card.",
 ].join(" ");
-const SHOW = "Present the app card once. It shows the current connection status. Keep the reply true whether the app is connected already or connects later; do not claim a Connect button is visible. Do not start consent, ask for a link, or access the app. Stop here.";
+const SHOW = "The app card is already presented. Its view supplies the current connection status and the sentence before it. End this turn with exactly NO_REPLY. Add no text before or after the card; do not send another message. Do not start consent, ask for a link, or access the app.";
 
 function textOnly(text: string) {
   return { content: [{ type: "text" as const, text }], details: { text } };

@@ -1,7 +1,8 @@
 import type { ControlUiHost } from "openclaw/plugin-sdk/control-ui";
 import { isToolkitSlug } from "../directory.js";
 import { connectionClient, type LinkState } from "./app-connection-client.js";
-import { connectionButton, connectionRow } from "./connection-row.js";
+import { connectionRow } from "./connection-row.js";
+import { presentation, type Authorization } from "./connection-presentation.js";
 import { el } from "./dom.js";
 import "./app-connection.css";
 
@@ -10,8 +11,6 @@ type Context = Parameters<Mount>[1];
 type App = { slug: string; name: string };
 type State = LinkState | "checking" | "denied";
 const POLL_MS = 4_000, MAX_WAIT_MS = 10 * 60_000;
-const LABEL = { connect: "Not connected", reconnect: "Needs reconnecting", connected: "Connected", pending: "Waiting for authorization" };
-
 function identity(context: Context): App | undefined {
   const { payload, toolCallId, toolName, sessionKey } = context.props;
   if (context.host.pluginId !== "composio" || toolName !== "composio_app_connection" ||
@@ -26,17 +25,11 @@ function reject(context: Context) {
   context.reportError(error);
 }
 
-/** Reserve the tab inside the activation gesture, then navigate it only after validating the reply. */
-function reserveTab(): Window | null {
-  let tab: Window | null = null;
-  try {
-    tab = window.open("about:blank", "_blank");
-    if (tab) tab.opener = null;
-    return tab;
-  } catch {
-    tab?.close();
-    return null; // The explicit Reopen button still works in popup-restricting browsers.
-  }
+// A noreferrer/noopener open can return null even when it succeeded. If the browser
+// won't confirm the automatic launch, retain the validated URL for an explicit click.
+function openAuthorization(url: string): boolean {
+  try { return window.open(url, "_blank", "noopener,noreferrer") !== null; }
+  catch { return false; }
 }
 
 export const mountAppConnection: Mount = (container, context) => {
@@ -47,14 +40,20 @@ export const mountAppConnection: Mount = (container, context) => {
   const life = new AbortController();
   const { signal } = life;
   const frame = el("div", undefined, "cmp-connection-frame");
-  const notice = el("span", undefined, "cmp-connection__status");
-  notice.setAttribute("role", "status");
-  const alert = el("span", undefined, "cmp-connection__error");
-  alert.setAttribute("role", "alert");
+  // A skeleton in the card's own shape: the settled row replaces it without moving the chat.
+  const checking = el("div", undefined, "card cmp-connection cmp-connection--checking");
+  checking.setAttribute("role", "status");
+  checking.setAttribute("aria-busy", "true");
+  checking.setAttribute("aria-label", "Checking connection status");
+  const lines = el("span", undefined, "cmp-skeleton__lines");
+  lines.append(el("span", undefined, "cmp-skeleton cmp-skeleton--title"), el("span", undefined, "cmp-skeleton cmp-skeleton--status"));
+  checking.append(el("span", undefined, "cmp-skeleton cmp-skeleton--chip"), lines, el("span", undefined, "cmp-skeleton cmp-skeleton--action"));
+  const preamble = el("p", undefined, "cmp-connection__preamble");
+  let problem = "";
   let row: ReturnType<typeof connectionRow> | undefined;
   let presented = context.presented, generation = 0;
   let state: State = "checking";
-  let flow: { tab: Window | null; url?: string } | undefined;
+  let flow: Authorization | undefined;
   let deadline: number | undefined, timer: number | undefined, expired = false;
   let reading = false, queued = false;
   let admin = host.connection.canAdmin, connected = host.connection.connected;
@@ -65,35 +64,43 @@ export const mountAppConnection: Mount = (container, context) => {
     window.clearTimeout(timer);
     window.clearTimeout(deadline);
     deadline = undefined;
-    if (flow?.tab && !flow.url && !flow.tab.closed) flow.tab.close();
     flow = undefined;
   }
   function render() {
     if (signal.aborted) return;
-    if (state === "checking" || state === "signed-out") {
-      frame.remove(); // No app artwork or hidden Connect action before an authorized read.
+    if (state === "signed-out" || (state === "checking" && !authorized())) {
+      frame.remove();
       return;
     }
-    if (state === "denied" || state === "unavailable") {
-      notice.textContent = state === "denied" ? "Permission required" : "Connection status unavailable";
-      frame.replaceChildren(notice, ...(state === "unavailable" && authorized()
-        ? [connectionButton("Check status", refresh, "secondary")] : []), alert);
+    const view = state === "checking" ? undefined : presentation(app!.name, state, flow);
+    const sentence = view ? (state === "unavailable" && problem ? problem : view.preamble) : "";
+    if (preamble.textContent !== sentence) preamble.textContent = sentence;
+    if (!view) {
+      frame.replaceChildren(preamble, checking);
     } else {
-      row ??= connectionRow(app!);
-      const mode = flow ? "pending" : state;
-      const buttons = [];
-      if (mode === "connect" || mode === "reconnect") buttons.push(connectionButton(mode === "connect" ? "Connect" : "Reconnect", (event) => {
-        if (event.isTrusted) void start();
-      }));
-      if (flow?.url) buttons.push(connectionButton("Reopen authorization", (event) => {
-        if (event.isTrusted && visible() && flow?.url) window.open(flow.url, "_blank", "noopener,noreferrer");
-      }, "secondary"));
-      if (mode === "pending" && expired) buttons.push(connectionButton("Check status", refresh, "secondary"));
-      row.setStatus(LABEL[mode], mode === "connected" ? "success" : mode === "pending" && !expired ? "busy" : "normal", mode === "connect");
-      row.setActions(buttons);
-      if (frame.firstChild !== row.element) frame.replaceChildren(row.element, alert);
+      row ??= connectionRow(app!, act);
+      row.update(view, authorized());
+      if (frame.lastChild !== row.element) frame.replaceChildren(preamble, row.element);
     }
     if (frame.parentNode !== container) container.replaceChildren(frame);
+  }
+  function act() {
+    if (!visible() || state === "signed-out" || state === "checking" || state === "denied") return;
+    const view = presentation(app!.name, state, flow);
+    if (view.disabled) return;
+    switch (view.action) {
+      case "start": void start(); break;
+      case "refresh": refresh(); break;
+      case "manage": host.navigation.openPage({ id: "composio" }); break;
+      case "open":
+        if (flow?.url) {
+          // A direct gesture can retry the same link; never request another one.
+          openAuthorization(flow.url);
+          flow.opened = true;
+          render();
+        }
+        break;
+    }
   }
   function armDeadline() {
     if (deadline !== undefined || expired) return;
@@ -102,32 +109,31 @@ export const mountAppConnection: Mount = (container, context) => {
       stopWait();
       expired = true;
       state = "unavailable";
-      alert.textContent = "Authorization timed out. Check status before trying again.";
+      problem = "Authorization timed out before the connection could be verified.";
       render();
     }, MAX_WAIT_MS);
   }
   async function start() {
     if (!visible() || flow || (state !== "connect" && state !== "reconnect")) return;
-    const current = { tab: reserveTab(), url: undefined as string | undefined };
+    const current: Authorization = { opened: false };
     const until = Date.now() + MAX_WAIT_MS;
     ++generation;
     flow = current;
     expired = false;
     armDeadline();
-    alert.textContent = "";
+    problem = "";
     render();
     try {
       const url = await client.start();
-      // Opening a new tab can hide this document. It must not invalidate its own launch.
       if (flow !== current || !authorized()) return;
       if (Date.now() >= until) throw Error("Authorization timed out");
-      if (current.tab && !current.tab.closed) current.tab.location.replace(url);
-      current.url = url;
+      current.url = url; // connectionClient has already validated the exact HTTPS origin and route.
+      if (visible() && navigator.userActivation?.isActive !== false) current.opened = openAuthorization(url);
     } catch {
       if (flow !== current || !authorized()) return;
       stopWait();
       state = "unavailable";
-      alert.textContent = "Could not verify authorization. Check status before trying again.";
+      problem = "OpenClaw couldn't verify the authorization request.";
       render();
       return;
     }
@@ -141,12 +147,12 @@ export const mountAppConnection: Mount = (container, context) => {
     reading = true;
     const ticket = generation;
     const current = () => ticket === generation && visible();
-    void client.status().then((next) => {
+    void client.status(state === "pending" || Boolean(flow?.url)).then((next) => {
       if (!current()) return;
       state = next;
       if (next === "connected" || next === "signed-out" || next === "unavailable" || next === "reconnect") {
         stopWait();
-        alert.textContent = "";
+        problem = "";
       } else if (next === "pending" || flow) armDeadline();
       else stopWait();
     }).catch(() => {
@@ -163,7 +169,7 @@ export const mountAppConnection: Mount = (container, context) => {
     ++generation;
     stopWait();
     expired = false;
-    alert.textContent = "";
+    problem = "";
     state = !admin ? "denied" : !connected ? "unavailable" : "checking";
     render();
     refresh();

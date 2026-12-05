@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { registerLinkActions } from "../dist/link-actions.js";
 
-// Redacted shapes from hosted Gmail list (not connected) and add, 2026-12-04.
-// Active list replies below are fixtures; that hosted shape is not yet verified.
+// Hosted Gmail list (active and initiated) and add shapes, with invented fixture values only.
 const list = (active = false, accounts = []) => ({ successful: true, error: null, log_id: "log_1", data: {
-  message: "status", summary: { total_toolkits: 1, active_connections: active ? 1 : 0, initiated_connections: active ? 0 : 1, failed_connections: 0 }, results: { gmail: { toolkit: "gmail", status: active ? "active" : "initiated", accounts } } } });
+  message: active ? "All connections are active" : "status", summary: { total_toolkits: 1, active_connections: active ? 1 : 0, initiated_connections: active ? 0 : 1, failed_connections: 0 }, results: { gmail: { toolkit: "gmail", status: active ? "active" : "initiated", accounts } } } });
 const result = (status, extras = {}) => ({ successful: true, data: { results: { gmail: { toolkit: "gmail", status, ...extras } } } });
 const url = "https://connect.composio.dev/link/ln_example";
 const id = "ca_example";
@@ -77,7 +76,7 @@ test("the hosted add account binds authorization to that row without exposing it
   assert.deepEqual(await send("link.start"), { ok: true, result: { url } });
   replies.push(list(true, [{ id: "ca_other", status: "ACTIVE" }]));
   assert.deepEqual(await send("link.status"), { ok: true, result: { state: "unavailable" } });
-  replies.push(list(true), list(true, [{ id, status: "active" }]));
+  replies.push(list(true), list(true, [{ id, status: "active", is_default: true, user_info: {}, account_type: "fixture" }]));
   assert.deepEqual(await send("link.status"), { ok: true, result: { state: "pending" } });
   assert.deepEqual(await send("link.status"), { ok: true, result: { state: "connected" } });
 });
